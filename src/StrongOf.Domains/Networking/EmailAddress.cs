@@ -22,7 +22,7 @@ namespace StrongOf.Domains.Networking;
 /// </remarks>
 /// <example>
 /// <code>
-/// var email = new EmailAddress("user@example.com");
+/// EmailAddress email = new("user@example.com");
 /// bool isValid = email.IsValidFormat();
 /// string domain = email.GetDomain();
 /// </code>
@@ -39,7 +39,7 @@ public sealed partial class EmailAddress : IValidatable
     /// Designed for common real-world addresses. Extremely rare RFC edge cases are intentionally
     /// excluded to keep validation predictable and fast.
     /// </remarks>
-    [GeneratedRegex(@"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$", RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 1000)]
+    [GeneratedRegex(@"\A[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}\z", RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 1000)]
     private static partial Regex EmailRegex();
 
     /// <summary>
@@ -48,14 +48,14 @@ public sealed partial class EmailAddress : IValidatable
     /// <returns><c>true</c> if the email address format is valid; otherwise, <c>false</c>.</returns>
     /// <example>
     /// <code>
-    /// var email = new EmailAddress("user@example.com");
+    /// EmailAddress email = new("user@example.com");
     /// bool isValid = email.IsValidFormat(); // true
     ///
-    /// var invalid = new EmailAddress("not-an-email");
+    /// EmailAddress invalid = new("not-an-email");
     /// bool isInvalid = invalid.IsValidFormat(); // false
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsValidFormat()
         => !string.IsNullOrWhiteSpace(Value) && EmailRegex().IsMatch(Value);
 
@@ -65,11 +65,11 @@ public sealed partial class EmailAddress : IValidatable
     /// <returns>The domain part after the @ symbol, or an empty string if no separator exists.</returns>
     /// <example>
     /// <code>
-    /// var email = new EmailAddress("user@example.com");
+    /// EmailAddress email = new("user@example.com");
     /// string domain = email.GetDomain(); // "example.com"
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public string GetDomain()
     {
         // Use first '@' split semantics; malformed values with multiple '@' are treated as-is.
@@ -83,11 +83,11 @@ public sealed partial class EmailAddress : IValidatable
     /// <returns>The local part before the @ symbol, or the entire value if no separator exists.</returns>
     /// <example>
     /// <code>
-    /// var email = new EmailAddress("user@example.com");
+    /// EmailAddress email = new("user@example.com");
     /// string local = email.GetLocalPart(); // "user"
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public string GetLocalPart()
     {
         // Mirrors GetDomain() split behavior so both methods stay consistent on malformed input.
@@ -104,7 +104,7 @@ public sealed partial class EmailAddress : IValidatable
     /// otherwise, <see langword="null"/>.
     /// </param>
     /// <returns><see langword="true"/> if the value is non-null and passes <see cref="IsValidFormat"/>; otherwise, <see langword="false"/>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool TryCreate(string? value, [NotNullWhen(true)] out EmailAddress? result)
     {
         if (value is not null)

@@ -71,12 +71,12 @@ overloads in NativeAOT applications; pass the generated `JsonTypeInfo<T>` or `Js
 | `StrongBooleanJsonConverter<T>` | Boolean; also accepts strings when reading |
 | `StrongGuidJsonConverter<T>` | GUID string |
 | `StrongStringJsonConverter<T>` | String |
-| `StrongInt32JsonConverter<T>` | Numeric string |
-| `StrongInt64JsonConverter<T>` | Numeric string |
-| `StrongDecimalJsonConverter<T>` | Numeric string |
-| `StrongDoubleJsonConverter<T>` | Numeric string |
+| `StrongInt32JsonConverter<T>` | Numeric string; also accepts JSON numbers when reading |
+| `StrongInt64JsonConverter<T>` | Numeric string; also accepts JSON numbers when reading |
+| `StrongDecimalJsonConverter<T>` | Numeric string; also accepts JSON numbers when reading |
+| `StrongDoubleJsonConverter<T>` | JSON number; also accepts numeric strings when reading |
 | `StrongCharJsonConverter<T>` | Single-character string |
-| `StrongDateTimeJsonConverter<T>` | ISO date-time string |
+| `StrongDateTimeJsonConverter<T>` | ISO 8601 date-time string; values with `Z` or an offset are read as UTC |
 | `StrongDateTimeOffsetJsonConverter<T>` | ISO date-time string, preserving the offset |
 | `StrongTimeSpanJsonConverter<T>` | TimeSpan string in `c` format |
 

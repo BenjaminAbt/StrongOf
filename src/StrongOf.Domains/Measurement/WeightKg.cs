@@ -40,7 +40,7 @@ public sealed partial class WeightKg
     /// Determines whether the weight is within the valid range [<see cref="MinValue"/>, <see cref="MaxValue"/>].
     /// </summary>
     /// <returns><see langword="true"/> if the value is between 0 and 500 kg inclusive; otherwise, <see langword="false"/>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsValidRange()
         => Value >= MinValue && Value <= MaxValue;
 
@@ -48,7 +48,7 @@ public sealed partial class WeightKg
     /// Converts the weight to grams.
     /// </summary>
     /// <returns>The weight value multiplied by 1000.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public decimal ToGrams()
         => Value * 1000m;
 
@@ -56,7 +56,7 @@ public sealed partial class WeightKg
     /// Clamps the weight to the valid range [<see cref="MinValue"/>, <see cref="MaxValue"/>].
     /// </summary>
     /// <returns>A new <see cref="WeightKg"/> whose value is within [0, 500].</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public WeightKg Clamp()
         => new(Math.Clamp(Value, MinValue, MaxValue));
 }

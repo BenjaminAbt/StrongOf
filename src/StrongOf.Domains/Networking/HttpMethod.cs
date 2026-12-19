@@ -40,7 +40,7 @@ public sealed partial class HttpMethod : IValidatable
     /// GET, POST, PUT, PATCH, DELETE, HEAD, OPTIONS, TRACE, CONNECT (case-insensitive);
     /// otherwise, <see langword="false"/>.
     /// </returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsStandard()
         => !string.IsNullOrWhiteSpace(Value) && s_standardMethods.Contains(Value);
 
@@ -48,7 +48,7 @@ public sealed partial class HttpMethod : IValidatable
     /// Validates whether the HTTP method is a recognized standard method.
     /// </summary>
     /// <returns><see langword="true"/> if the method is a standard HTTP method; otherwise, <see langword="false"/>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsValidFormat()
         => IsStandard();
 
@@ -56,7 +56,7 @@ public sealed partial class HttpMethod : IValidatable
     /// Returns the method in uppercase.
     /// </summary>
     /// <returns>The HTTP method string converted to uppercase invariant culture.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public string ToUpperCase()
         => Value.ToUpperInvariant();
 }

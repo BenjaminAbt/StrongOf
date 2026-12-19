@@ -13,6 +13,8 @@
                         OutputItemType="Analyzer"
                         ReferenceOutputAssembly="false" />
       <ProjectReference Include="..\..\src\StrongOf\StrongOf.csproj" />
+      <ProjectReference Include="..\..\src\StrongOf.Domains\StrongOf.Domains.csproj" />
+      <ProjectReference Include="..\..\src\StrongOf.Json\StrongOf.Json.csproj" />
     </ItemGroup>
 
     <ItemGroup>

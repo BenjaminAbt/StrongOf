@@ -96,7 +96,7 @@ public class StrongDateTime_As_Tests
     {
         // Arrange
         ReadOnlySpan<char> content = "2022-01-02T00:00:00+00:00".AsSpan();
-        TestDateTimeOf? expected = TestDateTimeOf.From(DateTime.Parse("2022-01-02T00:00:00+00:00", CultureInfo.InvariantCulture));
+        TestDateTimeOf? expected = TestDateTimeOf.From(new DateTime(2022, 1, 2, 0, 0, 0, DateTimeKind.Utc));
 
         // Act
         bool result = TestDateTimeOf.TryParseIso8601(content, out TestDateTimeOf? strong);

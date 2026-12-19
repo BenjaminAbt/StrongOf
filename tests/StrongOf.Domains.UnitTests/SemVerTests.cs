@@ -18,6 +18,13 @@ public class SemVerTests
     [InlineData("1.0.0", true)]
     [InlineData("1.2.3-alpha", true)]
     [InlineData("1.2.3+build", true)]
+    [InlineData("0.0.0-0.01a.2+001", true)]
+    [InlineData("1.2.3-00", false)]
+    [InlineData("1.2.3-alpha.01+build", false)]
+    [InlineData("1.2.3-01.beta", false)]
+    [InlineData("1.2.3\n", false)]
+    [InlineData("1.2.3\u0664", false)]
+    [InlineData("2147483648.0.0", true)]
     [InlineData("01.2.3", false)]
     [InlineData("1.2", false)]
     public void IsValidFormat_ReturnsExpected(string value, bool expected)
@@ -29,19 +36,31 @@ public class SemVerTests
         Assert.Equal(expected ? value : null, created?.Value);
     }
 
-    [Fact]
-    public void TryGetMajor_ReturnsExpected()
+    [Theory]
+    [InlineData("2.1.0", 2)]
+    [InlineData("0.0.0", 0)]
+    [InlineData("2147483647.1.0", int.MaxValue)]
+    [InlineData("12", 12)]
+    public void TryGetMajor_ReturnsExpected(string value, int expected)
     {
-        SemVer version = new SemVer("2.1.0");
+        SemVer version = new(value);
         Assert.True(version.TryGetMajor(out int major));
-        Assert.Equal(2, major);
+        Assert.Equal(expected, major);
     }
 
-    [Fact]
-    public void TryGetMajor_WithInvalid_ReturnsFalse()
+    [Theory]
+    [InlineData("")]
+    [InlineData(".2.3")]
+    [InlineData("+1.2.3")]
+    [InlineData("-1.2.3")]
+    [InlineData("01.2.3")]
+    [InlineData("1\0.2.3")]
+    [InlineData("2147483648.0.0")]
+    public void TryGetMajor_WithInvalid_ReturnsFalse(string value)
     {
-        SemVer version = new SemVer(string.Empty);
-        Assert.False(version.TryGetMajor(out int _));
+        SemVer version = new(value);
+        Assert.False(version.TryGetMajor(out int major));
+        Assert.Equal(0, major);
     }
 
     [Fact]

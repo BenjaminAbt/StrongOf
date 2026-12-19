@@ -3,6 +3,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 
@@ -31,14 +32,14 @@ public sealed partial class HouseNumber : IValidatable
     /// <summary>
     /// Regular expression for house numbers such as "12", "12A", "12/3".
     /// </summary>
-    [GeneratedRegex(@"^\d+[A-Za-z]?(?:[-/]\d+)?$", RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 1000)]
+    [GeneratedRegex(@"\A[0-9]+[A-Za-z]?(?:[-/][0-9]+)?\z", RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 1000)]
     private static partial Regex HouseNumberRegex();
 
     /// <summary>
     /// Determines whether the house number has a valid format.
     /// </summary>
     /// <returns><see langword="true"/> if the value matches the pattern (digits, optional letter, optional separator and digits); otherwise, <see langword="false"/>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsValidFormat()
         => !string.IsNullOrWhiteSpace(Value) && HouseNumberRegex().IsMatch(Value);
 
@@ -50,19 +51,17 @@ public sealed partial class HouseNumber : IValidatable
     /// Only the leading numeric token is interpreted as the canonical house number. Suffixes
     /// like letters or sub-number separators are ignored on purpose.
     /// </remarks>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public int GetNumericPart()
     {
-        int i = 0;
-        // Consume the initial contiguous digit block only (for example "12A" -> "12").
-        while (i < Value.Length && char.IsDigit(Value[i]))
-        {
-            i++;
-        }
+        // Consume the initial contiguous ASCII digit block only (for example "12A" -> "12").
+        ReadOnlySpan<char> chars = Value.AsSpan();
+        int end = chars.IndexOfAnyExceptInRange('0', '9');
+        ReadOnlySpan<char> digits = end < 0 ? chars : chars[..end];
 
-        // Returning 0 for non-numeric prefixes gives a stable fallback for callers that do
-        // not pre-check format validity.
-        return i == 0 ? 0 : int.Parse(Value[..i], System.Globalization.CultureInfo.InvariantCulture);
+        // Returning 0 for non-numeric prefixes (or values beyond int range) gives a stable fallback
+        // for callers that do not pre-check format validity.
+        return int.TryParse(digits, NumberStyles.None, CultureInfo.InvariantCulture, out int number) ? number : 0;
     }
 
     /// <summary>
@@ -74,7 +73,7 @@ public sealed partial class HouseNumber : IValidatable
     /// otherwise, <see langword="null"/>.
     /// </param>
     /// <returns><see langword="true"/> if the value is non-null and passes <see cref="IsValidFormat"/>; otherwise, <see langword="false"/>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool TryCreate(string? value, [NotNullWhen(true)] out HouseNumber? result)
     {
         if (value is not null)

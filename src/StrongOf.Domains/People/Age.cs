@@ -16,7 +16,7 @@ namespace StrongOf.Domains.People;
 /// </remarks>
 /// <example>
 /// <code>
-/// var age = new Age(25);
+/// Age age = new(25);
 /// bool isAdult = age.IsAdult();
 /// </code>
 /// </example>
@@ -51,11 +51,11 @@ public sealed partial class Age : IValidatable
     /// </remarks>
     /// <example>
     /// <code>
-    /// var birthDate = new DateTime(1990, 5, 15);
-    /// var age = Age.FromBirthDate(birthDate);
+    /// DateTime birthDate = new(1990, 5, 15);
+    /// Age age = Age.FromBirthDate(birthDate);
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static Age FromBirthDate(DateTime birthDate)
     {
         DateTime today = DateTime.Today;
@@ -72,12 +72,12 @@ public sealed partial class Age : IValidatable
     /// Validates whether the age is within the valid range (0-150).
     /// </summary>
     /// <returns><c>true</c> if the age is within valid range; otherwise, <c>false</c>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsValidFormat()
         => IsValidRange();
 
     /// <inheritdoc cref="IsValidFormat"/>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsValidRange()
         => Value >= MinValue && Value <= MaxValue;
 
@@ -88,12 +88,12 @@ public sealed partial class Age : IValidatable
     /// <returns><c>true</c> if the age is adult; otherwise, <c>false</c>.</returns>
     /// <example>
     /// <code>
-    /// var age = new Age(21);
+    /// Age age = new(21);
     /// bool isAdult = age.IsAdult(); // true
     /// bool isAdultIn21 = age.IsAdult(21); // true
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsAdult(int adultAge = AdultAge)
         => Value >= adultAge;
 
@@ -102,7 +102,7 @@ public sealed partial class Age : IValidatable
     /// </summary>
     /// <param name="adultAge">The age threshold for adulthood. Defaults to 18.</param>
     /// <returns><c>true</c> if the age is a minor; otherwise, <c>false</c>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsMinor(int adultAge = AdultAge)
         => Value < adultAge;
 }

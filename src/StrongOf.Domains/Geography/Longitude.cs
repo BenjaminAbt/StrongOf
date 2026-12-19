@@ -41,12 +41,12 @@ public sealed partial class Longitude : IValidatable
     /// Validates whether the longitude is within the valid range [−180, +180].
     /// </summary>
     /// <returns><see langword="true"/> if the value is between −180 and +180 inclusive; otherwise, <see langword="false"/>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsValidFormat()
         => IsValidRange();
 
     /// <inheritdoc cref="IsValidFormat"/>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsValidRange()
         => Value >= MinValue && Value <= MaxValue;
 
@@ -54,7 +54,7 @@ public sealed partial class Longitude : IValidatable
     /// Clamps the longitude to the valid range [<see cref="MinValue"/>, <see cref="MaxValue"/>].
     /// </summary>
     /// <returns>A new <see cref="Longitude"/> whose value is within [−180, +180].</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Longitude Clamp()
         => new(Math.Clamp(Value, MinValue, MaxValue));
 }

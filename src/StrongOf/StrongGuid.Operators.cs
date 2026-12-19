@@ -14,15 +14,15 @@ public abstract partial class StrongGuid<TStrong>
     /// <returns><c>true</c> if both represent the same <see cref="Guid"/>; otherwise, <c>false</c>.</returns>
     /// <example>
     /// <code>
-    /// var id1 = new UserId(Guid.Parse("550e8400-e29b-41d4-a716-446655440000"));
-    /// var id2 = new UserId(Guid.Parse("550e8400-e29b-41d4-a716-446655440000"));
-    /// var rawGuid = Guid.Parse("550e8400-e29b-41d4-a716-446655440000");
+    /// UserId id1 = new(Guid.Parse("550e8400-e29b-41d4-a716-446655440000"));
+    /// UserId id2 = new(Guid.Parse("550e8400-e29b-41d4-a716-446655440000"));
+    /// Guid rawGuid = Guid.Parse("550e8400-e29b-41d4-a716-446655440000");
     ///
     /// bool equal = id1 == id2;      // true
     /// bool equalRaw = id1 == rawGuid; // true
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool operator ==(StrongGuid<TStrong>? strong, object? other)
     {
         if (strong is null)
@@ -49,7 +49,7 @@ public abstract partial class StrongGuid<TStrong>
     /// <param name="strong">The first instance to compare.</param>
     /// <param name="other">The object to compare.</param>
     /// <returns><c>true</c> if they do not represent the same <see cref="Guid"/>; otherwise, <c>false</c>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool operator !=(StrongGuid<TStrong>? strong, object? other)
     {
         return (strong == other) is false;
@@ -63,13 +63,13 @@ public abstract partial class StrongGuid<TStrong>
     /// <returns><c>true</c> if left is greater than right; otherwise, <c>false</c>.</returns>
     /// <example>
     /// <code>
-    /// var id1 = new UserId(Guid.Parse("ffffffff-ffff-ffff-ffff-ffffffffffff"));
-    /// var id2 = new UserId(Guid.Parse("00000000-0000-0000-0000-000000000000"));
+    /// UserId id1 = new(Guid.Parse("ffffffff-ffff-ffff-ffff-ffffffffffff"));
+    /// UserId id2 = new(Guid.Parse("00000000-0000-0000-0000-000000000000"));
     ///
     /// bool result = id1 > id2; // true
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool operator >(StrongGuid<TStrong>? strong, object? other)
     {
         if (strong is null)
@@ -96,7 +96,7 @@ public abstract partial class StrongGuid<TStrong>
     /// <param name="strong">The left-hand operand.</param>
     /// <param name="other">The right-hand operand.</param>
     /// <returns><c>true</c> if left is less than right; otherwise, <c>false</c>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool operator <(StrongGuid<TStrong>? strong, object? other)
     {
         if (strong is null)
@@ -123,7 +123,7 @@ public abstract partial class StrongGuid<TStrong>
     /// <param name="strong">The left-hand operand.</param>
     /// <param name="other">The right-hand operand.</param>
     /// <returns><c>true</c> if left is greater than or equal to right; otherwise, <c>false</c>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool operator >=(StrongGuid<TStrong>? strong, object? other)
     {
         if (strong is null)
@@ -150,7 +150,7 @@ public abstract partial class StrongGuid<TStrong>
     /// <param name="strong">The left-hand operand.</param>
     /// <param name="other">The right-hand operand.</param>
     /// <returns><c>true</c> if left is less than or equal to right; otherwise, <c>false</c>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool operator <=(StrongGuid<TStrong>? strong, object? other)
     {
         if (strong is null)
@@ -170,4 +170,67 @@ public abstract partial class StrongGuid<TStrong>
 
         return false;
     }
+
+    // Typed comparisons with the underlying Guid value. They bind in preference to the
+    // object-based overloads, so comparing with a plain value does not box.
+
+    /// <summary>
+    /// Determines whether the value of <paramref name="strong"/> is equal to the specified <see cref="Guid"/> value.
+    /// </summary>
+    /// <param name="strong">The strong instance to compare.</param>
+    /// <param name="other">The underlying value to compare with.</param>
+    /// <returns><c>true</c> if <paramref name="strong"/> is not <c>null</c> and its value is equal to <paramref name="other"/>; otherwise, <c>false</c>.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool operator ==(StrongGuid<TStrong>? strong, Guid other)
+        => strong is not null && strong.Value == other;
+
+    /// <summary>
+    /// Determines whether the value of <paramref name="strong"/> is not equal to the specified <see cref="Guid"/> value.
+    /// </summary>
+    /// <param name="strong">The strong instance to compare.</param>
+    /// <param name="other">The underlying value to compare with.</param>
+    /// <returns><c>true</c> if <paramref name="strong"/> is <c>null</c> or its value is not equal to <paramref name="other"/>; otherwise, <c>false</c>.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool operator !=(StrongGuid<TStrong>? strong, Guid other)
+        => strong is null || strong.Value != other;
+
+    /// <summary>
+    /// Determines whether the value of <paramref name="strong"/> is less than the specified <see cref="Guid"/> value.
+    /// </summary>
+    /// <param name="strong">The strong instance to compare.</param>
+    /// <param name="other">The underlying value to compare with.</param>
+    /// <returns><c>true</c> if <paramref name="strong"/> is not <c>null</c> and its value is less than <paramref name="other"/>; otherwise, <c>false</c>.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool operator <(StrongGuid<TStrong>? strong, Guid other)
+        => strong is not null && strong.Value < other;
+
+    /// <summary>
+    /// Determines whether the value of <paramref name="strong"/> is greater than the specified <see cref="Guid"/> value.
+    /// </summary>
+    /// <param name="strong">The strong instance to compare.</param>
+    /// <param name="other">The underlying value to compare with.</param>
+    /// <returns><c>true</c> if <paramref name="strong"/> is not <c>null</c> and its value is greater than <paramref name="other"/>; otherwise, <c>false</c>.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool operator >(StrongGuid<TStrong>? strong, Guid other)
+        => strong is not null && strong.Value > other;
+
+    /// <summary>
+    /// Determines whether the value of <paramref name="strong"/> is less than or equal to the specified <see cref="Guid"/> value.
+    /// </summary>
+    /// <param name="strong">The strong instance to compare.</param>
+    /// <param name="other">The underlying value to compare with.</param>
+    /// <returns><c>true</c> if <paramref name="strong"/> is not <c>null</c> and its value is less than or equal to <paramref name="other"/>; otherwise, <c>false</c>.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool operator <=(StrongGuid<TStrong>? strong, Guid other)
+        => strong is not null && strong.Value <= other;
+
+    /// <summary>
+    /// Determines whether the value of <paramref name="strong"/> is greater than or equal to the specified <see cref="Guid"/> value.
+    /// </summary>
+    /// <param name="strong">The strong instance to compare.</param>
+    /// <param name="other">The underlying value to compare with.</param>
+    /// <returns><c>true</c> if <paramref name="strong"/> is not <c>null</c> and its value is greater than or equal to <paramref name="other"/>; otherwise, <c>false</c>.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool operator >=(StrongGuid<TStrong>? strong, Guid other)
+        => strong is not null && strong.Value >= other;
 }

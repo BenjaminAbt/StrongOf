@@ -17,7 +17,7 @@ namespace StrongOf.Domains.People;
 /// </remarks>
 /// <example>
 /// <code>
-/// var firstName = new FirstName("John");
+/// FirstName firstName = new("John");
 /// string value = firstName.Value;
 /// </code>
 /// </example>
@@ -30,7 +30,7 @@ public sealed partial class FirstName : IValidatable
     /// Validates whether the first name has a valid format (non-empty and contains only letters, spaces, hyphens, or apostrophes).
     /// </summary>
     /// <returns><c>true</c> if the first name format is valid; otherwise, <c>false</c>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsValidFormat()
     {
         if (string.IsNullOrWhiteSpace(Value))
@@ -54,11 +54,11 @@ public sealed partial class FirstName : IValidatable
     /// <returns>The first name formatted with title case.</returns>
     /// <example>
     /// <code>
-    /// var name = new FirstName("john");
+    /// FirstName name = new("john");
     /// string formatted = name.ToTitleCase(); // "John"
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public string ToTitleCase()
     {
         if (string.IsNullOrWhiteSpace(Value))
@@ -77,7 +77,7 @@ public sealed partial class FirstName : IValidatable
     /// otherwise, <see langword="null"/>.
     /// </param>
     /// <returns><see langword="true"/> if the value is non-null and passes <see cref="IsValidFormat"/>; otherwise, <see langword="false"/>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool TryCreate(string? value, [NotNullWhen(true)] out FirstName? result)
     {
         if (value is not null)

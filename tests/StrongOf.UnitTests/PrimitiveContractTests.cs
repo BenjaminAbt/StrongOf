@@ -255,7 +255,9 @@ public sealed class PrimitiveContractTests
     public void ValidatedFactoriesApplyPredicateBeforeConstruction()
     {
         Assert.True(StrongValidation.TryCreate("A", s => s.Length == 1, GenAlias.Create, out GenAlias? alias));
-        Assert.Equal("A", alias?.Value);
+        Assert.Equal("A", alias.Value);
+        Assert.False(StrongValidation.TryCreate("A", s => s.Length == 1, _ => (GenAlias)null!, out alias));
+        Assert.Null(alias);
         Assert.False(StrongValidation.TryCreate("", s => s.Length == 1, GenAlias.Create, out alias));
         Assert.Null(alias);
         Assert.False(StrongValidation.TryCreate((string?)null, s => s.Length == 1, GenAlias.Create, out alias));
@@ -264,6 +266,23 @@ public sealed class PrimitiveContractTests
         Assert.Throws<ArgumentException>(() => StrongValidation.Require(0, n => n > 0));
         ArgumentException custom = Assert.Throws<ArgumentException>(() => StrongValidation.Require(0, n => n > 0, "custom"));
         Assert.StartsWith("custom", custom.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void BulkFactorySizesProjectedResultsWithoutReplayingTheSelector()
+    {
+        int calls = 0;
+        IEnumerable<int> source = Enumerable.Range(1, 17).Select(n =>
+        {
+            calls++;
+            return n;
+        });
+
+        List<GenQuantity> result = GenQuantity.From(source);
+
+        Assert.Equal(17, calls);
+        Assert.Equal(17, result.Capacity);
+        Assert.Equal(Enumerable.Range(1, 17), result.Select(n => n.Value));
     }
 
     [Fact]

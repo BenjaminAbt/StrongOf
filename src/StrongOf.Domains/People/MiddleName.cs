@@ -44,12 +44,12 @@ public sealed partial class MiddleName : IValidatable
     /// <see cref="MinLength"/> and <see cref="MaxLength"/> characters inclusive;
     /// otherwise, <see langword="false"/>.
     /// </returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsValidFormat()
         => IsValidLength();
 
     /// <inheritdoc cref="IsValidFormat"/>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsValidLength()
         => !string.IsNullOrWhiteSpace(Value) && Value.Length >= MinLength && Value.Length <= MaxLength;
 
@@ -57,7 +57,7 @@ public sealed partial class MiddleName : IValidatable
     /// Returns the trimmed middle name.
     /// </summary>
     /// <returns>The <see cref="P:StrongOf.StrongOf{System.String,MiddleName}.Value"/> with leading and trailing white-space removed.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public string Trimmed()
         => Value.Trim();
 }

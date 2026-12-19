@@ -49,7 +49,7 @@ public abstract class StrongOf<TTarget, TStrong>(TTarget value)
     /// </summary>
     /// <example>
     /// <code>
-    /// var userId = new UserId(Guid.NewGuid());
+    /// UserId userId = new(Guid.NewGuid());
     /// Guid rawGuid = userId.Value; // Access the underlying Guid
     /// </code>
     /// </example>
@@ -79,10 +79,10 @@ public abstract class StrongOf<TTarget, TStrong>(TTarget value)
     /// <example>
     /// <code>
     /// // Direct instantiation (preferred, faster)
-    /// var userId = new UserId(Guid.NewGuid());
+    /// UserId userId = new(Guid.NewGuid());
     ///
     /// // Factory method (for generic scenarios)
-    /// var userId = UserId.From(Guid.NewGuid());
+    /// UserId userId = UserId.From(Guid.NewGuid());
     ///
     /// public sealed class UserId(Guid value) : StrongGuid&lt;UserId&gt;(value), IStrongOf&lt;Guid, UserId&gt;
     /// {
@@ -113,8 +113,7 @@ public abstract class StrongOf<TTarget, TStrong>(TTarget value)
     /// </returns>
     /// <remarks>
     /// <para>
-    /// This method optimizes memory allocation by pre-sizing the result list when the source
-    /// implements <see cref="ICollection{T}"/> or <see cref="IReadOnlyCollection{T}"/>.
+    /// Pre-sizes the result list when the source count is available without enumeration.
     /// </para>
     /// </remarks>
     /// <example>
@@ -157,46 +156,27 @@ public abstract class StrongOf<TTarget, TStrong>(TTarget value)
         }
 
         // Fast path for IReadOnlyList<T> - indexer access without enumerator allocation
-        if (source is IReadOnlyList<TTarget> rol)
+        if (source is IReadOnlyList<TTarget> readOnlyList)
         {
-            List<TStrong> list = new(rol.Count);
-            for (int i = 0; i < rol.Count; i++)
+            int count = readOnlyList.Count;
+            List<TStrong> list = new(count);
+            for (int i = 0; i < count; i++)
             {
-                list.Add(From(rol[i]));
+                list.Add(From(readOnlyList[i]));
             }
             return list;
         }
 
-        // Pre-size list when possible and avoid LINQ iterator allocations
-        if (source is ICollection<TTarget> c)
+        // LINQ also knows the size of some projections without running their selectors.
+        int capacity = source is IReadOnlyCollection<TTarget> collection
+            ? collection.Count
+            : source.TryGetNonEnumeratedCount(out int size) ? size : 0;
+        List<TStrong> result = new(capacity);
+        foreach (TTarget item in source)
         {
-            List<TStrong> list = new(c.Count);
-            foreach (TTarget item in c)
-            {
-                list.Add(From(item));
-            }
-            return list;
+            result.Add(From(item));
         }
-
-        if (source is IReadOnlyCollection<TTarget> roc)
-        {
-            List<TStrong> list = new(roc.Count);
-            foreach (TTarget item in roc)
-            {
-                list.Add(From(item));
-            }
-            return list;
-        }
-
-        // Fallback for unknown enumerable types
-        {
-            List<TStrong> list = [];
-            foreach (TTarget item in source)
-            {
-                list.Add(From(item));
-            }
-            return list;
-        }
+        return result;
     }
 
     /// <summary>
@@ -247,8 +227,8 @@ public abstract class StrongOf<TTarget, TStrong>(TTarget value)
     /// <returns><c>true</c> if both values are equal; otherwise, <c>false</c>.</returns>
     /// <example>
     /// <code>
-    /// var id1 = new UserId(Guid.Parse("550e8400-e29b-41d4-a716-446655440000"));
-    /// var id2 = new UserId(Guid.Parse("550e8400-e29b-41d4-a716-446655440000"));
+    /// UserId id1 = new(Guid.Parse("550e8400-e29b-41d4-a716-446655440000"));
+    /// UserId id2 = new(Guid.Parse("550e8400-e29b-41d4-a716-446655440000"));
     ///
     /// bool equal = id1 == id2; // true
     /// </code>
@@ -385,7 +365,7 @@ public abstract class StrongOf<TTarget, TStrong>(TTarget value)
     /// <returns><c>true</c> if the values are equal; otherwise, <c>false</c>.</returns>
     /// <example>
     /// <code>
-    /// var userId = new UserId(Guid.Parse("550e8400-e29b-41d4-a716-446655440000"));
+    /// UserId userId = new(Guid.Parse("550e8400-e29b-41d4-a716-446655440000"));
     /// bool isEqual = userId.Equals(Guid.Parse("550e8400-e29b-41d4-a716-446655440000")); // true
     /// </code>
     /// </example>
@@ -421,11 +401,11 @@ public abstract class StrongOf<TTarget, TStrong>(TTarget value)
     /// <returns>A string that represents the underlying value.</returns>
     /// <example>
     /// <code>
-    /// var userId = new UserId(Guid.Parse("550e8400-e29b-41d4-a716-446655440000"));
+    /// UserId userId = new(Guid.Parse("550e8400-e29b-41d4-a716-446655440000"));
     /// string str = userId.ToString(); // "550e8400-e29b-41d4-a716-446655440000"
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public override string ToString()
     {
         return Value!.ToString()!;

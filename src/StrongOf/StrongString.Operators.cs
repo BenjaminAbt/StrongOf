@@ -16,14 +16,14 @@ public abstract partial class StrongString<TStrong>
     /// <returns><c>true</c> if both represent the same string (ordinal comparison); otherwise, <c>false</c>.</returns>
     /// <example>
     /// <code>
-    /// var email1 = new Email("user@example.com");
-    /// var email2 = new Email("user@example.com");
+    /// Email email1 = new("user@example.com");
+    /// Email email2 = new("user@example.com");
     ///
     /// bool equal = email1 == email2;           // true
     /// bool equalRaw = email1 == "user@example.com"; // true
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool operator ==(StrongString<TStrong>? strong, object? other)
     {
         if (strong is null)
@@ -50,7 +50,7 @@ public abstract partial class StrongString<TStrong>
     /// <param name="strong">The first instance to compare.</param>
     /// <param name="other">The object to compare.</param>
     /// <returns><c>true</c> if the strings are not equal; otherwise, <c>false</c>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool operator !=(StrongString<TStrong>? strong, object? other)
     {
         return (strong == other) is false;
@@ -64,13 +64,13 @@ public abstract partial class StrongString<TStrong>
     /// <returns><c>true</c> if left is less than right; otherwise, <c>false</c>.</returns>
     /// <example>
     /// <code>
-    /// var a = new Email("a@example.com");
-    /// var b = new Email("b@example.com");
+    /// Email a = new("a@example.com");
+    /// Email b = new("b@example.com");
     ///
     /// bool result = a &lt; b; // true
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool operator <(StrongString<TStrong> left, StrongString<TStrong> right)
         => string.CompareOrdinal(left.Value, right.Value) < 0;
 
@@ -80,7 +80,7 @@ public abstract partial class StrongString<TStrong>
     /// <param name="left">The left-hand operand.</param>
     /// <param name="right">The right-hand operand.</param>
     /// <returns><c>true</c> if left is greater than right; otherwise, <c>false</c>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool operator >(StrongString<TStrong> left, StrongString<TStrong> right)
         => string.CompareOrdinal(left.Value, right.Value) > 0;
 
@@ -90,7 +90,7 @@ public abstract partial class StrongString<TStrong>
     /// <param name="left">The left-hand operand.</param>
     /// <param name="right">The right-hand operand.</param>
     /// <returns><c>true</c> if left is less than or equal to right; otherwise, <c>false</c>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool operator <=(StrongString<TStrong> left, StrongString<TStrong> right)
         => string.CompareOrdinal(left.Value, right.Value) <= 0;
 
@@ -100,7 +100,7 @@ public abstract partial class StrongString<TStrong>
     /// <param name="left">The left-hand operand.</param>
     /// <param name="right">The right-hand operand.</param>
     /// <returns><c>true</c> if left is greater than or equal to right; otherwise, <c>false</c>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool operator >=(StrongString<TStrong> left, StrongString<TStrong> right)
         => string.CompareOrdinal(left.Value, right.Value) >= 0;
 }

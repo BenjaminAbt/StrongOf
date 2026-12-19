@@ -25,6 +25,13 @@ public class StrongGuidJsonConverter<TStrong> : JsonConverter<TStrong>
     /// </returns>
     public override TStrong? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
+        // Fast path: the canonical "D" format is parsed directly from UTF-8 without allocating a string.
+        if (reader.TokenType == JsonTokenType.String && reader.TryGetGuid(out Guid guid))
+        {
+            return TStrong.Create(guid);
+        }
+
+        // Compatibility path for the other formats accepted by Guid.TryParse ("N", "B", "P").
         string? value = reader.GetString();
         if (string.IsNullOrEmpty(value) is false && StrongGuid<TStrong>.TryParse(value, null, out TStrong? strong))
         {
@@ -41,5 +48,5 @@ public class StrongGuidJsonConverter<TStrong> : JsonConverter<TStrong>
     /// <param name="strong">The value to write.</param>
     /// <param name="options">Options to control the serializer behavior during writing.</param>
     public override void Write(Utf8JsonWriter writer, TStrong strong, JsonSerializerOptions options)
-        => writer.WriteStringValue(strong.Value.ToString());
+        => writer.WriteStringValue(strong.Value);
 }

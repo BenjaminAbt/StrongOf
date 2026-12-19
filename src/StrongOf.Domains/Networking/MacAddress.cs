@@ -22,7 +22,7 @@ namespace StrongOf.Domains.Networking;
 /// </remarks>
 /// <example>
 /// <code>
-/// var mac = new MacAddress("00:11:22:33:44:55");
+/// MacAddress mac = new("00:11:22:33:44:55");
 /// bool isValid = mac.IsValidFormat();
 /// string normalized = mac.GetNormalized();
 /// </code>
@@ -30,13 +30,13 @@ namespace StrongOf.Domains.Networking;
 [DebuggerDisplay("{Value}")]
 [TypeConverter(typeof(StrongStringTypeConverter<MacAddress>))]
 [StrongString]
-public sealed partial class MacAddress : IValidatable
+public sealed partial class MacAddress : IValidatable, IEquatable<MacAddress>
 {
     /// <summary>
     /// Regular expression pattern for validating MAC addresses.
     /// Supports: 00:11:22:33:44:55, 00-11-22-33-44-55, 001122334455
     /// </summary>
-    [GeneratedRegex(@"^([0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}$|^[0-9A-Fa-f]{12}$", RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 1000)]
+    [GeneratedRegex(@"\A(?:[0-9A-Fa-f]{2}(?<sep>[:-])(?:[0-9A-Fa-f]{2}\k<sep>){4}[0-9A-Fa-f]{2}|[0-9A-Fa-f]{12})\z", RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 1000)]
     private static partial Regex MacRegex();
 
     /// <summary>
@@ -45,11 +45,11 @@ public sealed partial class MacAddress : IValidatable
     /// <returns><c>true</c> if the MAC address format is valid; otherwise, <c>false</c>.</returns>
     /// <example>
     /// <code>
-    /// var mac = new MacAddress("00:11:22:33:44:55");
+    /// MacAddress mac = new("00:11:22:33:44:55");
     /// bool isValid = mac.IsValidFormat(); // true
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsValidFormat()
         => !string.IsNullOrWhiteSpace(Value) && MacRegex().IsMatch(Value);
 
@@ -59,11 +59,11 @@ public sealed partial class MacAddress : IValidatable
     /// <returns>The normalized MAC address in format 00:11:22:33:44:55.</returns>
     /// <example>
     /// <code>
-    /// var mac = new MacAddress("00-11-22-33-44-55");
+    /// MacAddress mac = new("00-11-22-33-44-55");
     /// string normalized = mac.GetNormalized(); // "00:11:22:33:44:55"
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public string GetNormalized()
     {
         if (string.IsNullOrWhiteSpace(Value))
@@ -104,7 +104,7 @@ public sealed partial class MacAddress : IValidatable
     /// Gets the MAC address without separators.
     /// </summary>
     /// <returns>The MAC address without separators.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public string GetWithoutSeparators()
         => Value.Replace(":", string.Empty, StringComparison.Ordinal)
                 .Replace("-", string.Empty, StringComparison.Ordinal)
@@ -116,20 +116,41 @@ public sealed partial class MacAddress : IValidatable
     /// <param name="other">The value to compare with this instance.</param>
     /// <returns><see langword="true"/> if the values are equal; otherwise, <see langword="false"/>.</returns>
     /// <remarks>Comparison is case-insensitive because MacAddress is defined as case-insensitive by its specification.</remarks>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public new bool Equals(MacAddress? other)
         => other is not null && string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
 
     /// <inheritdoc />
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public override bool Equals(object? obj)
         => obj is MacAddress other && Equals(other);
 
     /// <inheritdoc />
     /// <remarks>Hash code is case-insensitive to match <see cref="Equals(MacAddress?)"/>.</remarks>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public override int GetHashCode()
         => Value.GetHashCode(StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Determines whether two instances are equal using the same case-insensitive rules as <see cref="Equals(MacAddress?)"/>.
+    /// </summary>
+    /// <param name="left">The first instance to compare.</param>
+    /// <param name="right">The second instance to compare.</param>
+    /// <returns><see langword="true"/> if both are <see langword="null"/> or represent the same value; otherwise, <see langword="false"/>.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool operator ==(MacAddress? left, MacAddress? right)
+        => left is null ? right is null : left.Equals(right);
+
+    /// <summary>
+    /// Determines whether two instances are not equal using the same case-insensitive rules as <see cref="Equals(MacAddress?)"/>.
+    /// </summary>
+    /// <param name="left">The first instance to compare.</param>
+    /// <param name="right">The second instance to compare.</param>
+    /// <returns><see langword="true"/> if the instances represent different values; otherwise, <see langword="false"/>.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool operator !=(MacAddress? left, MacAddress? right)
+        => !(left == right);
+
     /// <summary>
     /// Tries to create a new instance if <paramref name="value"/> satisfies the format constraint.
     /// </summary>
@@ -139,7 +160,7 @@ public sealed partial class MacAddress : IValidatable
     /// otherwise, <see langword="null"/>.
     /// </param>
     /// <returns><see langword="true"/> if the value is non-null and passes <see cref="IsValidFormat"/>; otherwise, <see langword="false"/>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool TryCreate(string? value, [NotNullWhen(true)] out MacAddress? result)
     {
         if (value is not null)

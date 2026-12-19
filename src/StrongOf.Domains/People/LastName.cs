@@ -17,7 +17,7 @@ namespace StrongOf.Domains.People;
 /// </remarks>
 /// <example>
 /// <code>
-/// var lastName = new LastName("Smith");
+/// LastName lastName = new("Smith");
 /// string value = lastName.Value;
 /// </code>
 /// </example>
@@ -30,7 +30,7 @@ public sealed partial class LastName : IValidatable
     /// Validates whether the last name has a valid format (non-empty and contains only letters, spaces, hyphens, or apostrophes).
     /// </summary>
     /// <returns><c>true</c> if the last name format is valid; otherwise, <c>false</c>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsValidFormat()
     {
         if (string.IsNullOrWhiteSpace(Value))
@@ -54,11 +54,11 @@ public sealed partial class LastName : IValidatable
     /// <returns>The last name formatted with title case.</returns>
     /// <example>
     /// <code>
-    /// var name = new LastName("smith");
+    /// LastName name = new("smith");
     /// string formatted = name.ToTitleCase(); // "Smith"
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public string ToTitleCase()
     {
         if (string.IsNullOrWhiteSpace(Value))
@@ -75,11 +75,11 @@ public sealed partial class LastName : IValidatable
     /// <returns>The last name in uppercase.</returns>
     /// <example>
     /// <code>
-    /// var name = new LastName("Smith");
+    /// LastName name = new("Smith");
     /// string upper = name.ToUpperCase(); // "SMITH"
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public string ToUpperCase()
         => Value.ToUpperInvariant();
     /// <summary>
@@ -91,7 +91,7 @@ public sealed partial class LastName : IValidatable
     /// otherwise, <see langword="null"/>.
     /// </param>
     /// <returns><see langword="true"/> if the value is non-null and passes <see cref="IsValidFormat"/>; otherwise, <see langword="false"/>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool TryCreate(string? value, [NotNullWhen(true)] out LastName? result)
     {
         if (value is not null)

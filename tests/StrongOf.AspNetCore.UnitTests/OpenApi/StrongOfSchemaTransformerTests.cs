@@ -272,7 +272,7 @@ public class StrongOfSchemaTransformerTests
 
         // Assert
         AssertSchemaType(schema, "string");
-        Assert.Equal("duration", schema.Format);
+        Assert.Equal("date-span", schema.Format);
         AssertNoProperties(schema);
     }
 

@@ -13,13 +13,13 @@ public abstract partial class StrongString<TStrong>
     /// </summary>
     /// <example>
     /// <code>
-    /// var email = new Email("user@example.com");
+    /// Email email = new("user@example.com");
     /// int length = email.Length; // 16
     /// </code>
     /// </example>
     public int Length
     {
-        [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         get => Value.Length;
     }
 }

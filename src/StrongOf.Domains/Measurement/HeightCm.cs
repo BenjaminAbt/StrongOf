@@ -40,7 +40,7 @@ public sealed partial class HeightCm
     /// Determines whether the height is within the valid range [<see cref="MinValue"/>, <see cref="MaxValue"/>].
     /// </summary>
     /// <returns><see langword="true"/> if the value is between 0 and 300 cm inclusive; otherwise, <see langword="false"/>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsValidRange()
         => Value >= MinValue && Value <= MaxValue;
 
@@ -48,7 +48,7 @@ public sealed partial class HeightCm
     /// Converts the height to meters.
     /// </summary>
     /// <returns>The height value divided by 100.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public decimal ToMeters()
         => Value / 100m;
 
@@ -56,7 +56,7 @@ public sealed partial class HeightCm
     /// Clamps the height to the valid range [<see cref="MinValue"/>, <see cref="MaxValue"/>].
     /// </summary>
     /// <returns>A new <see cref="HeightCm"/> whose value is within [0, 300].</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public HeightCm Clamp()
         => new(Math.Clamp(Value, MinValue, MaxValue));
 }

@@ -40,7 +40,7 @@ public sealed partial class BirthYear
     /// Determines whether the year is within the supported range [<see cref="MinYear"/>, <see cref="MaxYear"/>].
     /// </summary>
     /// <returns><see langword="true"/> if the value is between 1900 and 2100 inclusive; otherwise, <see langword="false"/>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsValidRange()
         => Value >= MinYear && Value <= MaxYear;
 
@@ -48,7 +48,7 @@ public sealed partial class BirthYear
     /// Determines whether the year is a leap year.
     /// </summary>
     /// <returns><see langword="true"/> if the year is divisible by 4 (with century rules); otherwise, <see langword="false"/>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsLeapYear()
         => DateTime.IsLeapYear(Value);
 }

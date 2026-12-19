@@ -53,7 +53,7 @@ public sealed class StrongOfSchemaTransformer : IOpenApiSchemaTransformer
         [typeof(IStrongChar)] = ("string", null, "A strongly-typed single character."),
         [typeof(IStrongDateTime)] = ("string", "date-time", "A strongly-typed date and time value."),
         [typeof(IStrongDateTimeOffset)] = ("string", "date-time", "A strongly-typed date and time value with UTC offset."),
-        [typeof(IStrongTimeSpan)] = ("string", "duration", "A strongly-typed time interval."),
+        [typeof(IStrongTimeSpan)] = ("string", "date-span", "A strongly-typed time interval in the constant (\"c\") format, e.g. 1.02:03:04."),
     };
 #else
     private static readonly Dictionary<Type, (Microsoft.OpenApi.JsonSchemaType Type, string? Format, string Description)> s_typeMap = new()
@@ -68,7 +68,7 @@ public sealed class StrongOfSchemaTransformer : IOpenApiSchemaTransformer
         [typeof(IStrongChar)] = (Microsoft.OpenApi.JsonSchemaType.String, null, "A strongly-typed single character."),
         [typeof(IStrongDateTime)] = (Microsoft.OpenApi.JsonSchemaType.String, "date-time", "A strongly-typed date and time value."),
         [typeof(IStrongDateTimeOffset)] = (Microsoft.OpenApi.JsonSchemaType.String, "date-time", "A strongly-typed date and time value with UTC offset."),
-        [typeof(IStrongTimeSpan)] = (Microsoft.OpenApi.JsonSchemaType.String, "duration", "A strongly-typed time interval."),
+        [typeof(IStrongTimeSpan)] = (Microsoft.OpenApi.JsonSchemaType.String, "date-span", "A strongly-typed time interval in the constant (\"c\") format, e.g. 1.02:03:04."),
     };
 #endif
 
@@ -76,6 +76,12 @@ public sealed class StrongOfSchemaTransformer : IOpenApiSchemaTransformer
     public Task TransformAsync(OpenApiSchema schema, OpenApiSchemaTransformerContext context, CancellationToken cancellationToken)
     {
         Type type = context.JsonTypeInfo.Type;
+
+        // Fast exit for the vast majority of schemas, which are not StrongOf types.
+        if (!typeof(IStrongOf).IsAssignableFrom(type))
+        {
+            return Task.CompletedTask;
+        }
 
         foreach (KeyValuePair<Type, (OpenApiSchemaType Type, string? Format, string Description)> entry in s_typeMap)
         {
@@ -87,6 +93,13 @@ public sealed class StrongOfSchemaTransformer : IOpenApiSchemaTransformer
                 schema.Format = entry.Value.Format;
                 schema.Description ??= entry.Value.Description;
                 schema.Properties?.Clear();
+                if (entry.Key == typeof(IStrongChar))
+                {
+                    // The wire value is exactly one character.
+                    schema.MinLength = 1;
+                    schema.MaxLength = 1;
+                }
+
                 break;
             }
         }

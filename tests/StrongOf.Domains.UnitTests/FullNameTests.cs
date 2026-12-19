@@ -38,6 +38,8 @@ public class FullNameTests
     [InlineData("John Smith", true)]
     [InlineData("John Michael Smith", true)]
     [InlineData("John", false)]
+    [InlineData(" John ", false)]
+    [InlineData(" John   Smith ", true)]
     [InlineData("", false)]
     [InlineData("   ", false)]
     public void IsValidFormat_ReturnsExpectedResult(string name, bool expected)
@@ -59,6 +61,8 @@ public class FullNameTests
     [InlineData("John Smith", "John")]
     [InlineData("John Michael Smith", "John")]
     [InlineData("John", "John")]
+    [InlineData(" John   Smith ", "John")]
+    [InlineData(" John ", "John")]
     public void GetFirstPart_ReturnsExpectedResult(string name, string expected)
     {
         // Arrange
@@ -75,6 +79,8 @@ public class FullNameTests
     [InlineData("John Smith", "Smith")]
     [InlineData("John Michael Smith", "Smith")]
     [InlineData("John", "John")]
+    [InlineData(" John   Smith ", "Smith")]
+    [InlineData(" John ", "John")]
     public void GetLastPart_ReturnsExpectedResult(string name, string expected)
     {
         // Arrange
@@ -91,6 +97,7 @@ public class FullNameTests
     [InlineData("John Smith", "JS")]
     [InlineData("John Michael Smith", "JMS")]
     [InlineData("John", "J")]
+    [InlineData("  élise   van  damme ", "ÉVD")]
     [InlineData("", "")]
     [InlineData("   ", "")]
     public void GetInitials_ReturnsExpectedResult(string name, string expected)

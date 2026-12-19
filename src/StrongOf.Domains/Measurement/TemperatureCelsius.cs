@@ -41,7 +41,7 @@ public sealed partial class TemperatureCelsius
     /// Determines whether the temperature is within the valid range [<see cref="MinValue"/>, <see cref="MaxValue"/>].
     /// </summary>
     /// <returns><see langword="true"/> if the value is between −273.15 and 1000 °C inclusive; otherwise, <see langword="false"/>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsValidRange()
         => Value >= MinValue && Value <= MaxValue;
 
@@ -49,7 +49,7 @@ public sealed partial class TemperatureCelsius
     /// Converts the temperature to degrees Fahrenheit.
     /// </summary>
     /// <returns><c>(Value × 9/5) + 32</c> as a <see cref="decimal"/>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public decimal ToFahrenheit()
         => (Value * 9m / 5m) + 32m;
 
@@ -57,7 +57,7 @@ public sealed partial class TemperatureCelsius
     /// Converts the temperature to Kelvin.
     /// </summary>
     /// <returns><c>Value + 273.15</c> as a <see cref="decimal"/>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public decimal ToKelvin()
         => Value + 273.15m;
 }

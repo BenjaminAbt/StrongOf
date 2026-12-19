@@ -17,7 +17,7 @@ namespace StrongOf.Domains.Networking;
 /// </remarks>
 /// <example>
 /// <code>
-/// var url = new Url("https://example.com/path?query=value");
+/// Url url = new("https://example.com/path?query=value");
 /// bool isValid = url.IsValidFormat();
 /// string host = url.GetHost();
 /// </code>
@@ -33,11 +33,11 @@ public sealed partial class Url : IValidatable
     /// <returns><c>true</c> if the URL format is valid; otherwise, <c>false</c>.</returns>
     /// <example>
     /// <code>
-    /// var url = new Url("https://example.com");
+    /// Url url = new("https://example.com");
     /// bool isValid = url.IsValidFormat(); // true
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsValidFormat()
         => Uri.TryCreate(Value, UriKind.Absolute, out Uri? uri) &&
            (string.Equals(uri.Scheme, Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase) ||
@@ -47,7 +47,7 @@ public sealed partial class Url : IValidatable
     /// Validates whether the URL is a valid absolute URI.
     /// </summary>
     /// <returns><c>true</c> if the URL is a valid absolute URI; otherwise, <c>false</c>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsAbsoluteUri()
         => Uri.TryCreate(Value, UriKind.Absolute, out _);
 
@@ -57,11 +57,11 @@ public sealed partial class Url : IValidatable
     /// <returns>The host, or an empty string if the URL is invalid.</returns>
     /// <example>
     /// <code>
-    /// var url = new Url("https://example.com/path");
+    /// Url url = new("https://example.com/path");
     /// string host = url.GetHost(); // "example.com"
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public string GetHost()
         => Uri.TryCreate(Value, UriKind.Absolute, out Uri? uri) ? uri.Host : string.Empty;
 
@@ -71,11 +71,11 @@ public sealed partial class Url : IValidatable
     /// <returns>The scheme (e.g., "https"), or an empty string if the URL is invalid.</returns>
     /// <example>
     /// <code>
-    /// var url = new Url("https://example.com");
+    /// Url url = new("https://example.com");
     /// string scheme = url.GetScheme(); // "https"
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public string GetScheme()
         => Uri.TryCreate(Value, UriKind.Absolute, out Uri? uri) ? uri.Scheme : string.Empty;
 
@@ -85,11 +85,11 @@ public sealed partial class Url : IValidatable
     /// <returns>The path, or an empty string if the URL is invalid.</returns>
     /// <example>
     /// <code>
-    /// var url = new Url("https://example.com/api/users");
+    /// Url url = new("https://example.com/api/users");
     /// string path = url.GetPath(); // "/api/users"
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public string GetPath()
         => Uri.TryCreate(Value, UriKind.Absolute, out Uri? uri) ? uri.AbsolutePath : string.Empty;
 
@@ -97,7 +97,7 @@ public sealed partial class Url : IValidatable
     /// Converts the URL string to a <see cref="Uri"/> object.
     /// </summary>
     /// <returns>A <see cref="Uri"/> object, or <c>null</c> if the URL is invalid.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Uri? ToUri()
         => Uri.TryCreate(Value, UriKind.Absolute, out Uri? uri) ? uri : null;
 }

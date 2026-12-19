@@ -18,7 +18,7 @@ namespace StrongOf.Domains.Networking;
 /// </remarks>
 /// <example>
 /// <code>
-/// var ip = new IpAddress("192.168.1.1");
+/// IpAddress ip = new("192.168.1.1");
 /// bool isValid = ip.IsValidFormat();
 /// bool isV4 = ip.IsIPv4();
 /// </code>
@@ -34,11 +34,11 @@ public sealed partial class IpAddress : IValidatable
     /// <returns><c>true</c> if the IP address format is valid; otherwise, <c>false</c>.</returns>
     /// <example>
     /// <code>
-    /// var ip = new IpAddress("192.168.1.1");
+    /// IpAddress ip = new("192.168.1.1");
     /// bool isValid = ip.IsValidFormat(); // true
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsValidFormat()
         => IPAddress.TryParse(Value, out _);
 
@@ -48,11 +48,11 @@ public sealed partial class IpAddress : IValidatable
     /// <returns><c>true</c> if the IP address is IPv4; otherwise, <c>false</c>.</returns>
     /// <example>
     /// <code>
-    /// var ip = new IpAddress("192.168.1.1");
+    /// IpAddress ip = new("192.168.1.1");
     /// bool isV4 = ip.IsIPv4(); // true
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsIPv4()
         => IPAddress.TryParse(Value, out IPAddress? ip) &&
            ip.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork;
@@ -63,11 +63,11 @@ public sealed partial class IpAddress : IValidatable
     /// <returns><c>true</c> if the IP address is IPv6; otherwise, <c>false</c>.</returns>
     /// <example>
     /// <code>
-    /// var ip = new IpAddress("::1");
+    /// IpAddress ip = new("::1");
     /// bool isV6 = ip.IsIPv6(); // true
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsIPv6()
         => IPAddress.TryParse(Value, out IPAddress? ip) &&
            ip.AddressFamily == System.Net.Sockets.AddressFamily.InterNetworkV6;
@@ -76,7 +76,7 @@ public sealed partial class IpAddress : IValidatable
     /// Determines whether the IP address is a loopback address.
     /// </summary>
     /// <returns><c>true</c> if the IP address is a loopback address; otherwise, <c>false</c>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsLoopback()
         => IPAddress.TryParse(Value, out IPAddress? ip) && IPAddress.IsLoopback(ip);
 
@@ -84,7 +84,7 @@ public sealed partial class IpAddress : IValidatable
     /// Converts the IP address string to an <see cref="IPAddress"/> object.
     /// </summary>
     /// <returns>An <see cref="IPAddress"/> object, or <c>null</c> if the IP address is invalid.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IPAddress? ToIPAddress()
         => IPAddress.TryParse(Value, out IPAddress? ip) ? ip : null;
     /// <summary>
@@ -96,7 +96,7 @@ public sealed partial class IpAddress : IValidatable
     /// otherwise, <see langword="null"/>.
     /// </param>
     /// <returns><see langword="true"/> if the value is non-null and passes <see cref="IsValidFormat"/>; otherwise, <see langword="false"/>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool TryCreate(string? value, [NotNullWhen(true)] out IpAddress? result)
     {
         if (value is not null)

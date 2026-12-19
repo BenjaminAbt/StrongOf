@@ -18,7 +18,7 @@ namespace StrongOf.Domains.Commerce;
 /// </remarks>
 /// <example>
 /// <code>
-/// var sku = new Sku("SHIRT-RED-L");
+/// Sku sku = new("SHIRT-RED-L");
 /// bool isValid = sku.IsValidFormat();
 /// </code>
 /// </example>
@@ -30,13 +30,13 @@ public sealed partial class Sku : IValidatable
     /// <summary>
     /// Regular expression pattern validating SKU format: alphanumeric characters and hyphens, 1–64 characters.
     /// </summary>
-    [GeneratedRegex(@"^[A-Za-z0-9\-_]{1,64}$", RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 500)]
+    [GeneratedRegex(@"\A[A-Za-z0-9_-]{1,64}\z", RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 500)]
     private static partial Regex SkuRegex();
 
     /// <summary>
     /// Validates whether the SKU has a valid format.
     /// </summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsValidFormat()
         => !string.IsNullOrWhiteSpace(Value) && SkuRegex().IsMatch(Value);
     /// <summary>
@@ -48,7 +48,7 @@ public sealed partial class Sku : IValidatable
     /// otherwise, <see langword="null"/>.
     /// </param>
     /// <returns><see langword="true"/> if the value is non-null and passes <see cref="IsValidFormat"/>; otherwise, <see langword="false"/>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool TryCreate(string? value, [NotNullWhen(true)] out Sku? result)
     {
         if (value is not null)

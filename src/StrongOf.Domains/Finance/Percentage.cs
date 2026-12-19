@@ -17,7 +17,7 @@ namespace StrongOf.Domains.Finance;
 /// </remarks>
 /// <example>
 /// <code>
-/// var percentage = new Percentage(75.5m);
+/// Percentage percentage = new(75.5m);
 /// decimal fraction = percentage.ToFraction(); // 0.755
 /// </code>
 /// </example>
@@ -43,10 +43,10 @@ public sealed partial class Percentage
     /// <returns>A new <see cref="Percentage"/> instance.</returns>
     /// <example>
     /// <code>
-    /// var percentage = Percentage.FromFraction(0.755m); // 75.5%
+    /// Percentage percentage = Percentage.FromFraction(0.755m); // 75.5%
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static Percentage FromFraction(decimal fraction)
         => new(fraction * 100m);
 
@@ -56,14 +56,14 @@ public sealed partial class Percentage
     /// <returns><c>true</c> if the percentage is within valid range; otherwise, <c>false</c>.</returns>
     /// <example>
     /// <code>
-    /// var valid = new Percentage(75.5m);
+    /// Percentage valid = new(75.5m);
     /// bool isValid = valid.IsValidRange(); // true
     ///
-    /// var invalid = new Percentage(150m);
+    /// Percentage invalid = new(150m);
     /// bool isInvalid = invalid.IsValidRange(); // false
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsValidRange()
         => Value >= MinValue && Value <= MaxValue;
 
@@ -73,11 +73,11 @@ public sealed partial class Percentage
     /// <returns>The percentage as a fraction.</returns>
     /// <example>
     /// <code>
-    /// var percentage = new Percentage(75.5m);
+    /// Percentage percentage = new(75.5m);
     /// decimal fraction = percentage.ToFraction(); // 0.755
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public decimal ToFraction()
         => Value / 100m;
 
@@ -85,7 +85,7 @@ public sealed partial class Percentage
     /// Clamps the percentage to the valid range (0-100).
     /// </summary>
     /// <returns>A new <see cref="Percentage"/> clamped to the valid range.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Percentage Clamp()
         => new(Math.Clamp(Value, MinValue, MaxValue));
 }

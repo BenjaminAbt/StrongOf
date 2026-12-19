@@ -35,11 +35,6 @@
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" VersionOverride="$(StrongOfGeneratorRoslynVersion)" PrivateAssets="all" />
   </ItemGroup>
 
-  <ItemGroup>
-    <AdditionalFiles Include="AnalyzerReleases.Shipped.md" />
-    <AdditionalFiles Include="AnalyzerReleases.Unshipped.md" />
-  </ItemGroup>
-
   <!-- Guard: the generator must never reference a newer Roslyn than StrongOfGeneratorRoslynVersion
        (also catches transitive bumps), otherwise consumers on older SDKs can no longer load it. -->
   <Target Name="_StrongOfVerifyRoslynCompatibility" AfterTargets="ResolveAssemblyReferences">
