@@ -4,6 +4,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
+using StrongOf.Domains.Internal;
 
 namespace StrongOf.Domains.People;
 
@@ -32,21 +33,7 @@ public sealed partial class FirstName : IValidatable
     /// <returns><c>true</c> if the first name format is valid; otherwise, <c>false</c>.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsValidFormat()
-    {
-        if (string.IsNullOrWhiteSpace(Value))
-        {
-            return false;
-        }
-
-        foreach (char c in Value)
-        {
-            if (!char.IsLetter(c) && c != ' ' && c != '-' && c != '\'')
-            {
-                return false;
-            }
-        }
-        return true;
-    }
+        => NameCharacters.IsValid(Value);
 
     /// <summary>
     /// Gets the first name with proper title case formatting.
@@ -60,14 +47,7 @@ public sealed partial class FirstName : IValidatable
     /// </example>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public string ToTitleCase()
-    {
-        if (string.IsNullOrWhiteSpace(Value))
-        {
-            return Value;
-        }
-
-        return char.ToUpperInvariant(Value[0]) + Value[1..].ToLowerInvariant();
-    }
+        => NameCharacters.ToTitleCase(Value);
     /// <summary>
     /// Tries to create a new instance if <paramref name="value"/> satisfies the format constraint.
     /// </summary>

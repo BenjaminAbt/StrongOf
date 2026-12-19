@@ -25,7 +25,8 @@ public sealed class PrimitiveContractTests
         CheckComparable(new GenAlias("A"), new GenAlias("A"));
 
         GenTimeout zero = new(TimeSpan.Zero);
-        Assert.True(zero < (GenTimeout?)null);
+        // null sorts before any value; a value is never both less and greater than null.
+        Assert.False(zero < (GenTimeout?)null);
         Assert.True(zero > (GenTimeout?)null);
 
         GenAlias alias = new("A");

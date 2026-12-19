@@ -71,7 +71,6 @@ public sealed partial class PhoneNumber : IValidatable
     /// string normalized = phone.GetNormalized(); // "+15551234567"
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public string GetNormalized()
     {
         if (string.IsNullOrWhiteSpace(Value))
@@ -79,20 +78,25 @@ public sealed partial class PhoneNumber : IValidatable
             return string.Empty;
         }
 
-        // Keep the international marker if present and normalize everything else to digits.
-        bool hasPlus = Value.StartsWith('+');
-        string digitsOnly = DigitsOnlyRegex().Replace(Value, string.Empty);
-        return hasPlus ? "+" + digitsOnly : digitsOnly;
-    }
+        // Keep the international marker if present and normalize everything else to ASCII digits.
+        ReadOnlySpan<char> chars = Value.AsSpan();
+        Span<char> buffer = chars.Length <= 128 ? stackalloc char[chars.Length] : new char[chars.Length];
+        int length = 0;
+        if (chars[0] == '+')
+        {
+            buffer[length++] = '+';
+        }
 
-    /// <summary>
-    /// Removes every non-digit character from a phone number string.
-    /// </summary>
-    /// <remarks>
-    /// Kept as a generated regex to reuse compiled matching logic on hot normalization paths.
-    /// </remarks>
-    [GeneratedRegex(@"[^0-9]", RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 1000)]
-    private static partial Regex DigitsOnlyRegex();
+        foreach (char c in chars)
+        {
+            if (char.IsAsciiDigit(c))
+            {
+                buffer[length++] = c;
+            }
+        }
+
+        return new string(buffer[..length]);
+    }
 
     /// <summary>
     /// Tries to create a new instance if <paramref name="value"/> satisfies the format constraint.

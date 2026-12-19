@@ -193,4 +193,187 @@ public sealed class DomainRegressionTests
         Assert.True(new TimeZoneId("UTC").TryGetTimeZone(out timeZone));
         Assert.NotNull(timeZone);
     }
+
+    // MAC addresses are equal by canonical hex digits, regardless of separator or case.
+
+    [Theory]
+    [InlineData("00:1A:2B:3C:4D:5E", "00-1a-2b-3c-4d-5e")]
+    [InlineData("00:1A:2B:3C:4D:5E", "001A2B3C4D5E")]
+    public void MacAddress_EqualAcrossSeparators(string left, string right)
+    {
+        MacAddress a = new(left);
+        MacAddress b = new(right);
+
+        Assert.True(a == b);
+        Assert.True(a.Equals(b));
+        Assert.Equal(a.GetHashCode(), b.GetHashCode());
+        Assert.Single(new HashSet<MacAddress> { a, b });
+    }
+
+    [Fact]
+    public void MacAddress_NormalizesToColonFormat()
+    {
+        Assert.Equal("00:1A:2B:3C:4D:5E", new MacAddress("00-1a-2b-3c-4d-5e").GetNormalized());
+        Assert.Equal("001A2B3C4D5E", new MacAddress("00:1a:2b:3c:4d:5e").GetWithoutSeparators());
+        Assert.NotEqual(new MacAddress("00:1A:2B:3C:4D:5E"), new MacAddress("00:1A:2B:3C:4D:5F"));
+    }
+
+    [Theory]
+    [InlineData("+1-555-123-4567", "+15551234567")]
+    [InlineData("(555) 123 4567", "5551234567")]
+    [InlineData("0049 30.1234", "0049301234")]
+    [InlineData("   ", "")]
+    public void PhoneNumber_GetNormalized_KeepsLeadingPlusAndDigits(string input, string expected)
+        => Assert.Equal(expected, new PhoneNumber(input).GetNormalized());
+
+    // Names accept typographic apostrophes and decomposed accents.
+
+    [Theory]
+    [InlineData("O\u2019Brien")]
+    [InlineData("O'Brien")]
+    [InlineData("Jose\u0301")]
+    [InlineData("Mary-Jane")]
+    public void Names_AcceptApostrophesAndCombiningMarks(string name)
+    {
+        Assert.True(new FirstName(name).IsValidFormat());
+        Assert.True(new LastName(name).IsValidFormat());
+        Assert.True(new City(name).IsValidFormat());
+    }
+
+    [Theory]
+    [InlineData("Anna1")]
+    [InlineData("   ")]
+    [InlineData("Anna_Maria")]
+    public void Names_RejectInvalidCharacters(string name)
+    {
+        Assert.False(new FirstName(name).IsValidFormat());
+        Assert.False(new LastName(name).IsValidFormat());
+        Assert.False(new City(name).IsValidFormat());
+    }
+
+    [Fact]
+    public void Names_ToTitleCase()
+    {
+        Assert.Equal("John", new FirstName("jOHN").ToTitleCase());
+        Assert.Equal("Smith", new LastName("SMITH").ToTitleCase());
+    }
+
+    // IPv4 accepts only dotted-quad decimal notation.
+
+    [Theory]
+    [InlineData("1")]
+    [InlineData("127.1")]
+    [InlineData("010.0.0.1")]
+    [InlineData("256.0.0.1")]
+    [InlineData("1.2.3.4.5")]
+    [InlineData("1..2.3")]
+    public void IpAddress_RejectsLegacyIPv4Forms(string value)
+    {
+        IpAddress ip = new(value);
+
+        Assert.False(ip.IsValidFormat());
+        Assert.False(ip.IsIPv4());
+        Assert.Null(ip.ToIPAddress());
+        Assert.False(IpAddress.TryCreate(value, out _));
+    }
+
+    [Theory]
+    [InlineData("0.0.0.0")]
+    [InlineData("127.0.0.1")]
+    [InlineData("255.255.255.255")]
+    public void IpAddress_AcceptsDottedQuad(string value)
+    {
+        IpAddress ip = new(value);
+
+        Assert.True(ip.IsValidFormat());
+        Assert.True(ip.IsIPv4());
+    }
+
+    [Fact]
+    public void IpAddress_AcceptsIPv6()
+    {
+        IpAddress ip = new("::1");
+
+        Assert.True(ip.IsIPv6());
+        Assert.True(ip.IsLoopback());
+    }
+
+    // Url caches its parsed Uri; all accessors stay consistent.
+
+    [Fact]
+    public void Url_AccessorsAreConsistent()
+    {
+        Url url = new("https://example.com/path");
+
+        Assert.True(url.IsValidFormat());
+        Assert.Same(url.ToUri(), url.ToUri());
+        Assert.Equal("example.com", url.GetHost());
+        Assert.Equal("https", url.GetScheme());
+        Assert.Equal("/path", url.GetPath());
+
+        Url invalid = new("not a url");
+        Assert.False(invalid.IsValidFormat());
+        Assert.False(invalid.IsAbsoluteUri());
+        Assert.Null(invalid.ToUri());
+        Assert.Equal(string.Empty, invalid.GetHost());
+    }
+
+    [Fact]
+    public void EntityId_ToShortString_ReturnsFirstEightHexDigits()
+    {
+        Guid guid = Guid.Parse("0123abcd-4567-89ab-cdef-0123456789ab");
+
+        Assert.Equal("0123abcd", new EntityId(guid).ToShortString());
+    }
+
+    [Fact]
+    public void HttpMethod_IsStandardMethodIgnoresCase()
+    {
+        Assert.True(new StrongOf.Domains.Networking.HttpMethod("get").IsStandard());
+        Assert.False(new StrongOf.Domains.Networking.HttpMethod("BREW").IsStandard());
+    }
+
+    // TryCreate validates the same constraint as IsValidFormat.
+
+    [Fact]
+    public void TryCreate_ValidatesRange()
+    {
+        Assert.True(Port.TryCreate(443, out Port? port));
+        Assert.Equal(443, port.Value);
+        Assert.False(Port.TryCreate(70000, out Port? invalidPort));
+        Assert.Null(invalidPort);
+
+        Assert.True(Percentage.TryCreate(50m, out _));
+        Assert.False(Percentage.TryCreate(101m, out _));
+        Assert.True(Latitude.TryCreate(45m, out _));
+        Assert.False(Latitude.TryCreate(91m, out _));
+        Assert.True(Longitude.TryCreate(-180m, out _));
+        Assert.False(Longitude.TryCreate(181m, out _));
+        Assert.False(HeightCm.TryCreate(-1m, out _));
+        Assert.False(WeightKg.TryCreate(-1m, out _));
+        Assert.False(Age.TryCreate(-1, out _));
+    }
+
+    [Fact]
+    public void TryCreate_RejectsNullStrings()
+    {
+        Assert.False(Url.TryCreate(null, out _));
+        Assert.False(TimeZoneId.TryCreate(null, out _));
+        Assert.False(FilePath.TryCreate(null, out _));
+        Assert.False(MiddleName.TryCreate(null, out _));
+        Assert.True(Url.TryCreate("https://example.com", out Url? url));
+        Assert.NotNull(url);
+    }
+
+    [Fact]
+    public void Clamp_ReturnsSameInstanceWhenInRange()
+    {
+        Percentage percentage = new(50m);
+        Assert.Same(percentage, percentage.Clamp());
+        Assert.Equal(100m, new Percentage(150m).Clamp().Value);
+
+        Latitude latitude = new(10m);
+        Assert.Same(latitude, latitude.Clamp());
+        Assert.Equal(-90m, new Latitude(-100m).Clamp().Value);
+    }
 }

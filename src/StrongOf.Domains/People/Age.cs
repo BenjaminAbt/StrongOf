@@ -2,6 +2,7 @@
 
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 
 namespace StrongOf.Domains.People;
@@ -105,4 +106,20 @@ public sealed partial class Age : IValidatable
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsMinor(int adultAge = AdultAge)
         => Value < adultAge;
+
+    /// <summary>
+    /// Tries to create a new instance if <paramref name="value"/> satisfies <see cref="IsValidFormat"/>.
+    /// </summary>
+    /// <param name="value">The value to validate and wrap.</param>
+    /// <param name="result">
+    /// When this method returns, contains the created instance if the value is valid;
+    /// otherwise, <see langword="null"/>.
+    /// </param>
+    /// <returns><see langword="true"/> if the value passes <see cref="IsValidFormat"/>; otherwise, <see langword="false"/>.</returns>
+    public static bool TryCreate(int value, [NotNullWhen(true)] out Age? result)
+    {
+        Age candidate = new(value);
+        result = candidate.IsValidFormat() ? candidate : null;
+        return result is not null;
+    }
 }

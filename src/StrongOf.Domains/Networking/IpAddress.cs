@@ -40,7 +40,7 @@ public sealed partial class IpAddress : IValidatable
     /// </example>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsValidFormat()
-        => IPAddress.TryParse(Value, out _);
+        => TryParseStrict(Value, out _);
 
     /// <summary>
     /// Determines whether the IP address is IPv4.
@@ -54,7 +54,7 @@ public sealed partial class IpAddress : IValidatable
     /// </example>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsIPv4()
-        => IPAddress.TryParse(Value, out IPAddress? ip) &&
+        => TryParseStrict(Value, out IPAddress? ip) &&
            ip.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork;
 
     /// <summary>
@@ -69,7 +69,7 @@ public sealed partial class IpAddress : IValidatable
     /// </example>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsIPv6()
-        => IPAddress.TryParse(Value, out IPAddress? ip) &&
+        => TryParseStrict(Value, out IPAddress? ip) &&
            ip.AddressFamily == System.Net.Sockets.AddressFamily.InterNetworkV6;
 
     /// <summary>
@@ -78,7 +78,7 @@ public sealed partial class IpAddress : IValidatable
     /// <returns><c>true</c> if the IP address is a loopback address; otherwise, <c>false</c>.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsLoopback()
-        => IPAddress.TryParse(Value, out IPAddress? ip) && IPAddress.IsLoopback(ip);
+        => TryParseStrict(Value, out IPAddress? ip) && IPAddress.IsLoopback(ip);
 
     /// <summary>
     /// Converts the IP address string to an <see cref="IPAddress"/> object.
@@ -86,7 +86,7 @@ public sealed partial class IpAddress : IValidatable
     /// <returns>An <see cref="IPAddress"/> object, or <c>null</c> if the IP address is invalid.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IPAddress? ToIPAddress()
-        => IPAddress.TryParse(Value, out IPAddress? ip) ? ip : null;
+        => TryParseStrict(Value, out IPAddress? ip) ? ip : null;
     /// <summary>
     /// Tries to create a new instance if <paramref name="value"/> satisfies the format constraint.
     /// </summary>
@@ -110,5 +110,55 @@ public sealed partial class IpAddress : IValidatable
         }
         result = null;
         return false;
+    }
+
+    /// <summary>
+    /// Parses <paramref name="value"/> like <see cref="IPAddress.TryParse(string?, out IPAddress?)"/>, but accepts IPv4
+    /// only in dotted-quad decimal form. The legacy forms <c>1</c>, <c>127.1</c> and octal <c>010.0.0.1</c>
+    /// are rejected because they silently map to unexpected addresses.
+    /// </summary>
+    private static bool TryParseStrict(string value, [NotNullWhen(true)] out IPAddress? address)
+    {
+        if (!IPAddress.TryParse(value, out address))
+        {
+            return false;
+        }
+
+        if (address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork && !IsDottedQuad(value))
+        {
+            address = null;
+            return false;
+        }
+
+        return true;
+    }
+
+    private static bool IsDottedQuad(ReadOnlySpan<char> value)
+    {
+        int parts = 0;
+        foreach (Range range in value.Split('.'))
+        {
+            ReadOnlySpan<char> part = value[range];
+            if (++parts > 4
+                || part.Length is 0 or > 3
+                || part.ContainsAnyExceptInRange('0', '9')
+                || (part.Length > 1 && part[0] == '0'))
+            {
+                return false;
+            }
+
+            int octet = 0;
+            foreach (char digit in part)
+            {
+                octet = (octet * 10) + (digit - '0');
+            }
+
+            if (octet > 255)
+            {
+                return false;
+            }
+        }
+
+        return parts == 4;
     }
 }

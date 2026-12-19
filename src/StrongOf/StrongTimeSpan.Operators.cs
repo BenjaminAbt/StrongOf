@@ -17,7 +17,7 @@ public abstract partial class StrongTimeSpan<TStrong>
             return right is null;
         }
 
-        return left.Equals(right as TStrong);
+        return right is not null && left.Value == right.Value;
     }
 
     /// <summary>
@@ -27,36 +27,27 @@ public abstract partial class StrongTimeSpan<TStrong>
     public static bool operator !=(StrongTimeSpan<TStrong>? left, StrongTimeSpan<TStrong>? right)
         => !(left == right);
 
+    // Ordering treats null as smaller than any value, matching CompareTo (a missing duration sorts first).
+
     /// <summary>
     /// Determines whether the left instance is less than the right instance.
+    /// <c>null</c> is less than any value.
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool operator <(StrongTimeSpan<TStrong>? left, StrongTimeSpan<TStrong>? right)
-    {
-        if (left is null)
-        {
-            return right is not null;
-        }
-
-        return left.Value < (right?.Value ?? TimeSpan.MaxValue);
-    }
+        => left is null ? right is not null : right is not null && left.Value < right.Value;
 
     /// <summary>
     /// Determines whether the left instance is greater than the right instance.
+    /// Any value is greater than <c>null</c>.
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool operator >(StrongTimeSpan<TStrong>? left, StrongTimeSpan<TStrong>? right)
-    {
-        if (left is null)
-        {
-            return false;
-        }
-
-        return left.Value > (right?.Value ?? TimeSpan.MinValue);
-    }
+        => left is not null && (right is null || left.Value > right.Value);
 
     /// <summary>
     /// Determines whether the left instance is less than or equal to the right instance.
+    /// <c>null</c> is less than any value.
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool operator <=(StrongTimeSpan<TStrong>? left, StrongTimeSpan<TStrong>? right)
@@ -64,6 +55,7 @@ public abstract partial class StrongTimeSpan<TStrong>
 
     /// <summary>
     /// Determines whether the left instance is greater than or equal to the right instance.
+    /// Any value is greater than <c>null</c>.
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool operator >=(StrongTimeSpan<TStrong>? left, StrongTimeSpan<TStrong>? right)

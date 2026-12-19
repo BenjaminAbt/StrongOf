@@ -2,6 +2,7 @@
 
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 
 namespace StrongOf.Domains.Finance;
@@ -24,7 +25,7 @@ namespace StrongOf.Domains.Finance;
 [DebuggerDisplay("{Value}%")]
 [TypeConverter(typeof(StrongDecimalTypeConverter<Percentage>))]
 [StrongDecimal]
-public sealed partial class Percentage
+public sealed partial class Percentage : IValidatable
 {
     /// <summary>
     /// The minimum valid percentage value.
@@ -49,6 +50,14 @@ public sealed partial class Percentage
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static Percentage FromFraction(decimal fraction)
         => new(fraction * 100m);
+
+    /// <summary>
+    /// Determines whether the value is within the valid range.
+    /// </summary>
+    /// <returns><see langword="true"/> if <see cref="IsValidRange"/> succeeds; otherwise, <see langword="false"/>.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public bool IsValidFormat()
+        => IsValidRange();
 
     /// <summary>
     /// Validates whether the percentage is within the valid range (0-100).
@@ -87,5 +96,21 @@ public sealed partial class Percentage
     /// <returns>A new <see cref="Percentage"/> clamped to the valid range.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Percentage Clamp()
-        => new(Math.Clamp(Value, MinValue, MaxValue));
+        => IsValidRange() ? this : new(Math.Clamp(Value, MinValue, MaxValue));
+
+    /// <summary>
+    /// Tries to create a new instance if <paramref name="value"/> satisfies <see cref="IsValidFormat"/>.
+    /// </summary>
+    /// <param name="value">The value to validate and wrap.</param>
+    /// <param name="result">
+    /// When this method returns, contains the created instance if the value is valid;
+    /// otherwise, <see langword="null"/>.
+    /// </param>
+    /// <returns><see langword="true"/> if the value passes <see cref="IsValidFormat"/>; otherwise, <see langword="false"/>.</returns>
+    public static bool TryCreate(decimal value, [NotNullWhen(true)] out Percentage? result)
+    {
+        Percentage candidate = new(value);
+        result = candidate.IsValidFormat() ? candidate : null;
+        return result is not null;
+    }
 }

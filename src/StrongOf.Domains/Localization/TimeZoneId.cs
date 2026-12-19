@@ -58,4 +58,26 @@ public sealed partial class TimeZoneId : IValidatable
     /// <returns><see langword="true"/> if the identifier is recognized on the current system; otherwise, <see langword="false"/>.</returns>
     public bool TryGetTimeZone([NotNullWhen(true)] out TimeZoneInfo? timeZone)
         => TimeZoneInfo.TryFindSystemTimeZoneById(Value, out timeZone);
+
+    /// <summary>
+    /// Tries to create a new instance if <paramref name="value"/> satisfies <see cref="IsValidFormat"/>.
+    /// </summary>
+    /// <param name="value">The value to validate and wrap.</param>
+    /// <param name="result">
+    /// When this method returns, contains the created instance if the value is valid;
+    /// otherwise, <see langword="null"/>.
+    /// </param>
+    /// <returns><see langword="true"/> if the value is non-null and passes <see cref="IsValidFormat"/>; otherwise, <see langword="false"/>.</returns>
+    public static bool TryCreate(string? value, [NotNullWhen(true)] out TimeZoneId? result)
+    {
+        if (value is null)
+        {
+            result = null;
+            return false;
+        }
+
+        TimeZoneId candidate = new(value);
+        result = candidate.IsValidFormat() ? candidate : null;
+        return result is not null;
+    }
 }

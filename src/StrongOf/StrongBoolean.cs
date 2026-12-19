@@ -39,7 +39,7 @@ namespace StrongOf;
 /// </example>
 /// <param name="Value">The underlying <see cref="bool"/> value.</param>
 public abstract partial class StrongBoolean<TStrong>(bool Value)
-        : StrongOf<bool, TStrong>(Value), IEquatable<TStrong>, IStrongBoolean,
+        : StrongOf<bool, TStrong>(Value), IComparable, IComparable<TStrong>, IEquatable<TStrong>, IStrongBoolean,
           IParsable<TStrong>, ISpanParsable<TStrong>
     where TStrong : StrongBoolean<TStrong>, IStrongOf<bool, TStrong>
 {
@@ -55,6 +55,46 @@ public abstract partial class StrongBoolean<TStrong>(bool Value)
     /// </example>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool AsBool() => Value;
+
+    /// <summary>
+    /// Compares the current instance with another object of the same type (<c>false</c> precedes <c>true</c>).
+    /// </summary>
+    /// <param name="other">An object to compare with this instance.</param>
+    /// <returns>
+    /// A negative value if this instance precedes <paramref name="other"/>;
+    /// zero if they are equal;
+    /// a positive value if this instance follows <paramref name="other"/> or <paramref name="other"/> is <c>null</c>.
+    /// </returns>
+    /// <exception cref="ArgumentException">
+    /// <paramref name="other"/> is not of type <typeparamref name="TStrong"/>.
+    /// </exception>
+    public int CompareTo(object? other)
+    {
+        if (other is null)
+        {
+            return 1;
+        }
+
+        if (other is TStrong otherStrong)
+        {
+            return Value.CompareTo(otherStrong.Value);
+        }
+
+        throw new ArgumentException($"Object is not a {typeof(TStrong)}", nameof(other));
+    }
+
+    /// <summary>
+    /// Compares the current instance with another strong type of the same kind (<c>false</c> precedes <c>true</c>).
+    /// </summary>
+    /// <param name="other">The strong type to compare with this instance.</param>
+    /// <returns>
+    /// A negative value if this instance precedes <paramref name="other"/>;
+    /// zero if they are equal;
+    /// a positive value if this instance follows <paramref name="other"/> or <paramref name="other"/> is <c>null</c>.
+    /// </returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public int CompareTo(TStrong? other)
+        => other is null ? 1 : Value.CompareTo(other.Value);
 
     /// <summary>
     /// Determines whether the underlying value is <c>true</c>.

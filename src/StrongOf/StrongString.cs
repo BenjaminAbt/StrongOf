@@ -241,9 +241,17 @@ public abstract partial class StrongString<TStrong>(string Value)
         => Value.GetHashCode(StringComparison.Ordinal);
 
     /// <summary>
-    /// Cached empty instance for performance. Created once per concrete type.
+    /// Holds the cached empty instance, created once per concrete type on first use of <see cref="Empty"/>.
     /// </summary>
-    private static readonly TStrong s_empty = From("");
+    /// <remarks>
+    /// A nested holder keeps the instance out of this type's static initializer. If the concrete
+    /// type's factory rejects empty values, only <see cref="Empty"/> fails instead of every static
+    /// member of the type throwing <see cref="TypeInitializationException"/>.
+    /// </remarks>
+    private static class EmptyHolder
+    {
+        internal static TStrong Instance { get; } = From("");
+    }
 
     /// <summary>
     /// Returns a cached instance representing an empty <see cref="string"/>.
@@ -261,7 +269,7 @@ public abstract partial class StrongString<TStrong>(string Value)
     /// </example>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static TStrong Empty()
-        => s_empty;
+        => EmptyHolder.Instance;
 
     /// <summary>
     /// Determines whether the underlying <see cref="string"/> is empty.

@@ -2,6 +2,7 @@
 
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 
 namespace StrongOf.Domains.Measurement;
@@ -24,7 +25,7 @@ namespace StrongOf.Domains.Measurement;
 [DebuggerDisplay("{Value} cm")]
 [TypeConverter(typeof(StrongDecimalTypeConverter<HeightCm>))]
 [StrongDecimal]
-public sealed partial class HeightCm
+public sealed partial class HeightCm : IValidatable
 {
     /// <summary>
     /// Minimum valid height in centimeters.
@@ -35,6 +36,14 @@ public sealed partial class HeightCm
     /// Maximum valid height in centimeters.
     /// </summary>
     public const decimal MaxValue = 300m;
+
+    /// <summary>
+    /// Determines whether the value is within the valid range.
+    /// </summary>
+    /// <returns><see langword="true"/> if <see cref="IsValidRange"/> succeeds; otherwise, <see langword="false"/>.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public bool IsValidFormat()
+        => IsValidRange();
 
     /// <summary>
     /// Determines whether the height is within the valid range [<see cref="MinValue"/>, <see cref="MaxValue"/>].
@@ -58,5 +67,21 @@ public sealed partial class HeightCm
     /// <returns>A new <see cref="HeightCm"/> whose value is within [0, 300].</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public HeightCm Clamp()
-        => new(Math.Clamp(Value, MinValue, MaxValue));
+        => IsValidRange() ? this : new(Math.Clamp(Value, MinValue, MaxValue));
+
+    /// <summary>
+    /// Tries to create a new instance if <paramref name="value"/> satisfies <see cref="IsValidFormat"/>.
+    /// </summary>
+    /// <param name="value">The value to validate and wrap.</param>
+    /// <param name="result">
+    /// When this method returns, contains the created instance if the value is valid;
+    /// otherwise, <see langword="null"/>.
+    /// </param>
+    /// <returns><see langword="true"/> if the value passes <see cref="IsValidFormat"/>; otherwise, <see langword="false"/>.</returns>
+    public static bool TryCreate(decimal value, [NotNullWhen(true)] out HeightCm? result)
+    {
+        HeightCm candidate = new(value);
+        result = candidate.IsValidFormat() ? candidate : null;
+        return result is not null;
+    }
 }

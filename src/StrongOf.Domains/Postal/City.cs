@@ -4,6 +4,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
+using StrongOf.Domains.Internal;
 
 namespace StrongOf.Domains.Postal;
 
@@ -32,21 +33,8 @@ public sealed partial class City : IValidatable
     /// <returns><c>true</c> if the city name format is valid; otherwise, <c>false</c>.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsValidFormat()
-    {
-        if (string.IsNullOrWhiteSpace(Value))
-        {
-            return false;
-        }
+        => NameCharacters.IsValid(Value);
 
-        foreach (char c in Value)
-        {
-            if (!char.IsLetter(c) && c != ' ' && c != '-' && c != '\'')
-            {
-                return false;
-            }
-        }
-        return true;
-    }
     /// <summary>
     /// Tries to create a new instance if <paramref name="value"/> satisfies the format constraint.
     /// </summary>

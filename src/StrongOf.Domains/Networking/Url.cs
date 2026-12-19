@@ -2,6 +2,7 @@
 
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 
 namespace StrongOf.Domains.Networking;
@@ -27,6 +28,16 @@ namespace StrongOf.Domains.Networking;
 [StrongString]
 public sealed partial class Url : IValidatable
 {
+    // Sentinel for "parsed, but not an absolute URI"; null means "not parsed yet".
+    private static readonly object s_invalid = new();
+
+    // Uri parsing is expensive and Uri is immutable, so the result is parsed once and shared.
+    // Concurrent first calls may parse twice, which is harmless; reference writes are atomic.
+    private object? _parsed;
+
+    private Uri? GetUri()
+        => (_parsed ??= Uri.TryCreate(Value, UriKind.Absolute, out Uri? uri) ? uri : s_invalid) as Uri;
+
     /// <summary>
     /// Validates whether the URL has a valid format.
     /// </summary>
@@ -39,7 +50,7 @@ public sealed partial class Url : IValidatable
     /// </example>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsValidFormat()
-        => Uri.TryCreate(Value, UriKind.Absolute, out Uri? uri) &&
+        => GetUri() is { } uri &&
            (string.Equals(uri.Scheme, Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase) ||
             string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase));
 
@@ -49,7 +60,7 @@ public sealed partial class Url : IValidatable
     /// <returns><c>true</c> if the URL is a valid absolute URI; otherwise, <c>false</c>.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsAbsoluteUri()
-        => Uri.TryCreate(Value, UriKind.Absolute, out _);
+        => GetUri() is not null;
 
     /// <summary>
     /// Gets the host part of the URL.
@@ -63,7 +74,7 @@ public sealed partial class Url : IValidatable
     /// </example>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public string GetHost()
-        => Uri.TryCreate(Value, UriKind.Absolute, out Uri? uri) ? uri.Host : string.Empty;
+        => GetUri()?.Host ?? string.Empty;
 
     /// <summary>
     /// Gets the scheme (protocol) of the URL.
@@ -77,7 +88,7 @@ public sealed partial class Url : IValidatable
     /// </example>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public string GetScheme()
-        => Uri.TryCreate(Value, UriKind.Absolute, out Uri? uri) ? uri.Scheme : string.Empty;
+        => GetUri()?.Scheme ?? string.Empty;
 
     /// <summary>
     /// Gets the path component of the URL.
@@ -91,7 +102,7 @@ public sealed partial class Url : IValidatable
     /// </example>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public string GetPath()
-        => Uri.TryCreate(Value, UriKind.Absolute, out Uri? uri) ? uri.AbsolutePath : string.Empty;
+        => GetUri()?.AbsolutePath ?? string.Empty;
 
     /// <summary>
     /// Converts the URL string to a <see cref="Uri"/> object.
@@ -99,5 +110,27 @@ public sealed partial class Url : IValidatable
     /// <returns>A <see cref="Uri"/> object, or <c>null</c> if the URL is invalid.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Uri? ToUri()
-        => Uri.TryCreate(Value, UriKind.Absolute, out Uri? uri) ? uri : null;
+        => GetUri();
+
+    /// <summary>
+    /// Tries to create a new instance if <paramref name="value"/> satisfies <see cref="IsValidFormat"/>.
+    /// </summary>
+    /// <param name="value">The value to validate and wrap.</param>
+    /// <param name="result">
+    /// When this method returns, contains the created instance if the value is valid;
+    /// otherwise, <see langword="null"/>.
+    /// </param>
+    /// <returns><see langword="true"/> if the value is non-null and passes <see cref="IsValidFormat"/>; otherwise, <see langword="false"/>.</returns>
+    public static bool TryCreate(string? value, [NotNullWhen(true)] out Url? result)
+    {
+        if (value is null)
+        {
+            result = null;
+            return false;
+        }
+
+        Url candidate = new(value);
+        result = candidate.IsValidFormat() ? candidate : null;
+        return result is not null;
+    }
 }

@@ -50,5 +50,10 @@ public sealed partial class EntityId
     /// </example>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public string ToShortString()
-        => Value.ToString("N")[..8];
+    {
+        // Format into a stack buffer so only the 8-character result is allocated.
+        Span<char> buffer = stackalloc char[32];
+        Value.TryFormat(buffer, out _, "N");
+        return new string(buffer[..8]);
+    }
 }

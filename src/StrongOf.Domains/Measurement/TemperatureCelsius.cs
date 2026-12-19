@@ -2,6 +2,7 @@
 
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 
 namespace StrongOf.Domains.Measurement;
@@ -25,7 +26,7 @@ namespace StrongOf.Domains.Measurement;
 [DebuggerDisplay("{Value} °C")]
 [TypeConverter(typeof(StrongDecimalTypeConverter<TemperatureCelsius>))]
 [StrongDecimal]
-public sealed partial class TemperatureCelsius
+public sealed partial class TemperatureCelsius : IValidatable
 {
     /// <summary>
     /// Minimum valid temperature in Celsius.
@@ -36,6 +37,14 @@ public sealed partial class TemperatureCelsius
     /// Maximum valid temperature in Celsius.
     /// </summary>
     public const decimal MaxValue = 1000m;
+
+    /// <summary>
+    /// Determines whether the value is within the valid range.
+    /// </summary>
+    /// <returns><see langword="true"/> if <see cref="IsValidRange"/> succeeds; otherwise, <see langword="false"/>.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public bool IsValidFormat()
+        => IsValidRange();
 
     /// <summary>
     /// Determines whether the temperature is within the valid range [<see cref="MinValue"/>, <see cref="MaxValue"/>].
@@ -60,4 +69,20 @@ public sealed partial class TemperatureCelsius
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public decimal ToKelvin()
         => Value + 273.15m;
+
+    /// <summary>
+    /// Tries to create a new instance if <paramref name="value"/> satisfies <see cref="IsValidFormat"/>.
+    /// </summary>
+    /// <param name="value">The value to validate and wrap.</param>
+    /// <param name="result">
+    /// When this method returns, contains the created instance if the value is valid;
+    /// otherwise, <see langword="null"/>.
+    /// </param>
+    /// <returns><see langword="true"/> if the value passes <see cref="IsValidFormat"/>; otherwise, <see langword="false"/>.</returns>
+    public static bool TryCreate(decimal value, [NotNullWhen(true)] out TemperatureCelsius? result)
+    {
+        TemperatureCelsius candidate = new(value);
+        result = candidate.IsValidFormat() ? candidate : null;
+        return result is not null;
+    }
 }
