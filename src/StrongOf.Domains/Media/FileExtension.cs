@@ -55,8 +55,12 @@ public sealed partial class FileExtension : IValidatable, IEquatable<FileExtensi
     /// <returns><see langword="true"/> if the values are equal; otherwise, <see langword="false"/>.</returns>
     /// <remarks>Comparison is case-insensitive because FileExtension is defined as case-insensitive by its specification.</remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public new bool Equals(FileExtension? other)
+    public override bool Equals(FileExtension? other)
         => other is not null && string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
+
+    /// <inheritdoc />
+    protected override int CompareValue(string other)
+        => string.Compare(Value, other, StringComparison.OrdinalIgnoreCase);
 
     /// <inheritdoc />
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

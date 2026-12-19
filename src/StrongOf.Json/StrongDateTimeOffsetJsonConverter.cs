@@ -25,15 +25,8 @@ public class StrongDateTimeOffsetJsonConverter<TStrong> : JsonConverter<TStrong>
     /// </returns>
     public override TStrong? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
-        string? value = reader.GetString();
-        // Parse through the StrongOf ISO helper so offset semantics remain consistent
-        // with the domain type's own parsing behavior.
-        if (string.IsNullOrEmpty(value) is false && StrongDateTimeOffset<TStrong>.TryParseIso8601(value, out TStrong? strong))
-        {
-            return strong;
-        }
-
-        return null;
+        ReadOnlySpan<char> value = JsonValue.ReadString(in reader, stackalloc char[64]);
+        return StrongDateTimeOffset<TStrong>.TryParseIso8601(value, out TStrong? strong) ? strong : null;
     }
 
     /// <summary>
@@ -43,5 +36,5 @@ public class StrongDateTimeOffsetJsonConverter<TStrong> : JsonConverter<TStrong>
     /// <param name="strong">The value to write.</param>
     /// <param name="options">Options to control the serializer behavior during writing.</param>
     public override void Write(Utf8JsonWriter writer, TStrong strong, JsonSerializerOptions options)
-        => writer.WriteStringValue(strong.ToStringIso8601());
+        => JsonValue.WriteInvariantString(writer, strong.Value, "O");
 }

@@ -11,9 +11,20 @@ namespace StrongOf.UnitTests;
 public sealed class PrimitiveContractTests
 {
     [Fact]
+    public void EquivalentValuesHaveTheSameHashCode()
+    {
+        Assert.Equal(new GenAmount(1.0m).GetHashCode(), new GenAmount(1.00m).GetHashCode());
+        Assert.Equal("abc".GetHashCode(StringComparison.Ordinal), new GenAlias("abc").GetHashCode());
+        StrongStringTypeConverter<GenAlias> converter = new();
+        Assert.True(converter.CanConvertFrom(typeof(string)));
+        Assert.False(converter.CanConvertFrom(typeof(int)));
+    }
+
+    [Fact]
     public void ComparableValuesOrderNullAndRejectUnrelatedObjects()
     {
         CheckComparable(new GenQuantity(3), new GenQuantity(3));
+        CheckComparable(new GenIsActive(true), new GenIsActive(true));
         CheckComparable(new GenFileSize(3), new GenFileSize(3));
         CheckComparable(new GenAmount(3), new GenAmount(3));
         CheckComparable(new GenRatio(3), new GenRatio(3));

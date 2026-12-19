@@ -1,5 +1,6 @@
 // Copyright © BEN ABT (https://benjamin-abt.com) - all rights reserved
 
+using System.Collections.Immutable;
 using System.Globalization;
 using System.Text;
 using System.Threading;
@@ -31,7 +32,7 @@ public sealed class StrongOfGenerator : IIncrementalGenerator
     /// Version written into <c>[GeneratedCode]</c>; fixed per generator build, so output stays deterministic.
     /// </summary>
     private static readonly string s_generatorVersion =
-        typeof(StrongOfGenerator).Assembly.GetName().Version?.ToString() ?? "1.0.0.0";
+        typeof(StrongOfGenerator).Assembly.GetName().Version!.ToString();
 
     /// <summary>
     /// Namespace display with keyword escaping (<c>@event.Ids</c>) and without the <c>global::</c> prefix.
@@ -271,7 +272,7 @@ public sealed class StrongOfGenerator : IIncrementalGenerator
             HintName: string.Empty,
             BaseTypeName: string.Empty,
             PrimitiveType: string.Empty,
-            Diagnostic: new DiagnosticInfo(kind, argument, LocationInfo.From(declaration.Identifier.GetLocation())));
+            Diagnostic: new DiagnosticInfo(kind, argument, LocationInfo.From(declaration.Identifier)));
     }
 
     /// <summary>
@@ -324,12 +325,12 @@ public sealed class StrongOfGenerator : IIncrementalGenerator
 
         // Guid/DateTimeOffset/TimeSpan have no SpecialType. Matching the symbol structurally avoids
         // allocating display strings on every transform.
-        if (type is INamedTypeSymbol { Arity: 0, ContainingType: null, ContainingNamespace: { Name: "System", ContainingNamespace.IsGlobalNamespace: true } } named)
+        if (type is INamedTypeSymbol { Arity: 0, ContainingType: null } named
+            && named.ContainingNamespace.Name == "System" && named.ContainingNamespace.ContainingNamespace.IsGlobalNamespace)
         {
             (baseTypeName, primitiveType) = named.Name switch
             {
                 "Guid" => ("StrongGuid", "global::System.Guid"),
-                "DateTime" => ("StrongDateTime", "global::System.DateTime"),
                 "DateTimeOffset" => ("StrongDateTimeOffset", "global::System.DateTimeOffset"),
                 "TimeSpan" => ("StrongTimeSpan", "global::System.TimeSpan"),
                 _ => (string.Empty, string.Empty),
@@ -379,11 +380,18 @@ public sealed class StrongOfGenerator : IIncrementalGenerator
     private static bool HasMultipleStrongMarkers(INamedTypeSymbol typeSymbol, out string canonicalMarkerName)
     {
         canonicalMarkerName = string.Empty;
+        ImmutableArray<AttributeData> attributes = typeSymbol.GetAttributes();
+        if (attributes.Length < 2)
+        {
+            return false;
+        }
+
         int markerCount = 0;
 
-        foreach (AttributeData attribute in typeSymbol.GetAttributes())
+        foreach (AttributeData attribute in attributes)
         {
-            if (attribute.AttributeClass is not { } attributeClass || !TryGetStrongMarkerMetadataName(attributeClass, out string markerName))
+            // These are C# source attributes. Unresolved names are represented by error symbols.
+            if (!TryGetStrongMarkerMetadataName(attribute.AttributeClass!, out string markerName))
             {
                 continue;
             }
@@ -411,7 +419,9 @@ public sealed class StrongOfGenerator : IIncrementalGenerator
         markerName = string.Empty;
 
         // Structural namespace check (StrongOf.SourceGeneration) without allocating a display string.
-        if (attributeClass.ContainingNamespace is not { Name: "SourceGeneration", ContainingNamespace: { Name: "StrongOf", ContainingNamespace.IsGlobalNamespace: true } })
+        INamespaceSymbol ns = attributeClass.ContainingNamespace;
+        if (attributeClass.ContainingType is not null || ns.Name != "SourceGeneration"
+            || ns.ContainingNamespace.Name != "StrongOf" || !ns.ContainingNamespace.ContainingNamespace.IsGlobalNamespace)
         {
             return false;
         }
@@ -513,8 +523,11 @@ public sealed class StrongOfGenerator : IIncrementalGenerator
     /// </summary>
     private readonly record struct LocationInfo(string FilePath, TextSpan Span, LinePositionSpan LineSpan)
     {
-        public static LocationInfo From(Location location)
-            => new(location.SourceTree?.FilePath ?? string.Empty, location.SourceSpan, location.GetLineSpan().Span);
+        public static LocationInfo From(SyntaxToken identifier)
+        {
+            SyntaxTree tree = identifier.SyntaxTree!;
+            return new(tree.FilePath, identifier.Span, tree.GetLineSpan(identifier.Span).Span);
+        }
 
         public Location ToLocation()
             => Location.Create(FilePath, Span, LineSpan);

@@ -246,7 +246,7 @@ public abstract class StrongOf<TTarget, TStrong>(TTarget value)
             return false;
         }
 
-        return EqualityComparer<TTarget>.Default.Equals(left.Value, right.Value);
+        return left.Equals(right);
     }
 
     /// <summary>
@@ -281,7 +281,7 @@ public abstract class StrongOf<TTarget, TStrong>(TTarget value)
 
         if (other is StrongOf<TTarget, TStrong> otherStrong)
         {
-            return EqualityComparer<TTarget>.Default.Equals(strong.Value, otherStrong.Value);
+            return strong.Equals(otherStrong);
         }
 
         if (other is TTarget targetValue)
@@ -331,7 +331,7 @@ public abstract class StrongOf<TTarget, TStrong>(TTarget value)
 
         if (other is StrongOf<TTarget, TStrong> strong)
         {
-            return EqualityComparer<TTarget>.Default.Equals(Value, strong.Value);
+            return Equals(strong);
         }
 
         if (other is TTarget target)

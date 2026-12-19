@@ -53,6 +53,18 @@ public class StrongInt32JsonConverterTests
     }
 
     [Fact]
+    public void NumericTokenPreservesPrecisionAndWritesInvariantString()
+    {
+        _options.Converters.Add(_converter);
+        TestInt32Of? value = JsonSerializer.Deserialize<TestInt32Of>("-2147483648", _options);
+        Assert.NotNull(value);
+        Assert.Equal("\"-2147483648\"", JsonSerializer.Serialize(value, _options));
+        Assert.Null(JsonSerializer.Deserialize<TestInt32Of>("2147483648", _options));
+        Assert.Null(JsonSerializer.Deserialize<TestInt32Of>("\"\\u0078\"", _options));
+        Assert.Equal(42, JsonSerializer.Deserialize<TestInt32Of>("\"\\u00342\"", _options)!.Value);
+    }
+
+    [Fact]
     public void EmptyJsonStringProducesNull()
     {
         _options.Converters.Add(_converter);

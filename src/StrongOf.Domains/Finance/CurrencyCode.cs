@@ -70,8 +70,12 @@ public sealed partial class CurrencyCode : IValidatable, IEquatable<CurrencyCode
     /// <returns><see langword="true"/> if the values are equal; otherwise, <see langword="false"/>.</returns>
     /// <remarks>Comparison is case-insensitive because CurrencyCode is defined as case-insensitive by its specification.</remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public new bool Equals(CurrencyCode? other)
+    public override bool Equals(CurrencyCode? other)
         => other is not null && string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
+
+    /// <inheritdoc />
+    protected override int CompareValue(string other)
+        => string.Compare(Value, other, StringComparison.OrdinalIgnoreCase);
 
     /// <inheritdoc />
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

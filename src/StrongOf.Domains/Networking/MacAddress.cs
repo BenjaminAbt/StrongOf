@@ -4,7 +4,6 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
-using System.Text.RegularExpressions;
 
 namespace StrongOf.Domains.Networking;
 
@@ -32,12 +31,8 @@ namespace StrongOf.Domains.Networking;
 [StrongString]
 public sealed partial class MacAddress : IValidatable, IEquatable<MacAddress>
 {
-    /// <summary>
-    /// Regular expression pattern for validating MAC addresses.
-    /// Supports: 00:11:22:33:44:55, 00-11-22-33-44-55, 001122334455
-    /// </summary>
-    [GeneratedRegex(@"\A(?:[0-9A-Fa-f]{2}(?<sep>[:-])(?:[0-9A-Fa-f]{2}\k<sep>){4}[0-9A-Fa-f]{2}|[0-9A-Fa-f]{12})\z", RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 1000)]
-    private static partial Regex MacRegex();
+    private const int HexLength = 12;
+    private const int FormattedLength = 17;
 
     /// <summary>
     /// Validates whether the MAC address has a valid format.
@@ -51,7 +46,7 @@ public sealed partial class MacAddress : IValidatable, IEquatable<MacAddress>
     /// </example>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsValidFormat()
-        => !string.IsNullOrWhiteSpace(Value) && MacRegex().IsMatch(Value);
+        => TryGetCanonical(Value, stackalloc char[HexLength]);
 
     /// <summary>
     /// Gets the MAC address in canonical upper-case colon-separated form (e.g. <c>00:1A:2B:3C:4D:5E</c>).
@@ -70,7 +65,7 @@ public sealed partial class MacAddress : IValidatable, IEquatable<MacAddress>
             return Value;
         }
 
-        Span<char> formatted = stackalloc char[(HexLength / 2 * 3) - 1];
+        Span<char> formatted = stackalloc char[FormattedLength];
         for (int i = 0, j = 0; i < HexLength; i += 2)
         {
             if (i > 0)
@@ -82,7 +77,7 @@ public sealed partial class MacAddress : IValidatable, IEquatable<MacAddress>
             formatted[j++] = hex[i + 1];
         }
 
-        return new string(formatted);
+        return formatted.SequenceEqual(Value) ? Value : new string(formatted);
     }
 
     /// <summary>
@@ -92,11 +87,14 @@ public sealed partial class MacAddress : IValidatable, IEquatable<MacAddress>
     public string GetWithoutSeparators()
     {
         Span<char> hex = stackalloc char[HexLength];
-        return TryGetCanonical(Value, hex)
-            ? new string(hex)
-            : Value.Replace(":", string.Empty, StringComparison.Ordinal)
-                   .Replace("-", string.Empty, StringComparison.Ordinal)
-                   .ToUpperInvariant();
+        if (TryGetCanonical(Value, hex))
+        {
+            return hex.SequenceEqual(Value) ? Value : new string(hex);
+        }
+
+        return Value.Replace(":", string.Empty, StringComparison.Ordinal)
+            .Replace("-", string.Empty, StringComparison.Ordinal)
+            .ToUpperInvariant();
     }
 
     /// <summary>
@@ -108,28 +106,25 @@ public sealed partial class MacAddress : IValidatable, IEquatable<MacAddress>
     /// Separators and letter case are ignored, so <c>00-1a-2b-3c-4d-5e</c>, <c>00:1A:2B:3C:4D:5E</c> and
     /// <c>001A2B3C4D5E</c> are equal. Values that are not MAC addresses compare case-insensitively.
     /// </remarks>
-    public new bool Equals(MacAddress? other)
+    public override bool Equals(MacAddress? other)
+        => other is not null && (ReferenceEquals(this, other) || CompareValue(other.Value) == 0);
+
+    /// <inheritdoc />
+    protected override int CompareValue(string other)
     {
-        if (other is null)
-        {
-            return false;
-        }
-
-        if (ReferenceEquals(this, other))
-        {
-            return true;
-        }
-
         Span<char> left = stackalloc char[HexLength];
         Span<char> right = stackalloc char[HexLength];
         bool leftIsMac = TryGetCanonical(Value, left);
-        bool rightIsMac = TryGetCanonical(other.Value, right);
-        if (leftIsMac || rightIsMac)
+        bool rightIsMac = TryGetCanonical(other, right);
+        // Keep invalid inputs in a separate group so ordering remains transitive.
+        if (leftIsMac != rightIsMac)
         {
-            return leftIsMac && rightIsMac && left.SequenceEqual(right);
+            return leftIsMac ? -1 : 1;
         }
 
-        return string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
+        return leftIsMac
+            ? left.SequenceCompareTo(right)
+            : string.Compare(Value, other, StringComparison.OrdinalIgnoreCase);
     }
 
     /// <inheritdoc />
@@ -178,20 +173,9 @@ public sealed partial class MacAddress : IValidatable, IEquatable<MacAddress>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool TryCreate(string? value, [NotNullWhen(true)] out MacAddress? result)
     {
-        if (value is not null)
-        {
-            MacAddress candidate = new(value);
-            if (candidate.IsValidFormat())
-            {
-                result = candidate;
-                return true;
-            }
-        }
-        result = null;
-        return false;
+        result = value is not null && TryGetCanonical(value, stackalloc char[HexLength]) ? new(value) : null;
+        return result is not null;
     }
-
-    private const int HexLength = 12;
 
     /// <summary>
     /// Writes the 12 hex digits of <paramref name="value"/> upper-cased into <paramref name="destination"/>,
@@ -200,22 +184,33 @@ public sealed partial class MacAddress : IValidatable, IEquatable<MacAddress>
     /// <returns><see langword="false"/> if the value does not consist of exactly 12 hex digits and separators.</returns>
     private static bool TryGetCanonical(ReadOnlySpan<char> value, Span<char> destination)
     {
-        int length = 0;
-        foreach (char c in value)
+        if (value.Length is not (HexLength or FormattedLength))
         {
-            if (c is ':' or '-')
-            {
-                continue;
-            }
+            return false;
+        }
 
-            if (length == HexLength || !char.IsAsciiHexDigit(c))
+        bool separated = value.Length == FormattedLength;
+        if (separated && value[2] is not (':' or '-'))
+        {
+            return false;
+        }
+
+        for (int i = 0, j = 0; i < HexLength; i++)
+        {
+            if (separated && i > 0 && i % 2 == 0 && value[j++] != value[2])
             {
                 return false;
             }
 
-            destination[length++] = char.IsAsciiLetterLower(c) ? (char)(c - ('a' - 'A')) : c;
+            char c = value[j++];
+            if (!char.IsAsciiHexDigit(c))
+            {
+                return false;
+            }
+
+            destination[i] = char.ToUpperInvariant(c);
         }
 
-        return length == HexLength;
+        return true;
     }
 }

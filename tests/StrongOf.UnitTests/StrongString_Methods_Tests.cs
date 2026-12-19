@@ -1,5 +1,7 @@
 ﻿// Copyright © BEN ABT (https://benjamin-abt.com) - all rights reserved
 
+using NSubstitute;
+using StrongOf.UnitTests.Generated;
 using Xunit;
 
 namespace StrongOf.UnitTests;
@@ -9,6 +11,15 @@ public class StrongString_Methods_Tests
     private sealed class TestStringOf(string Value) : StrongString<TestStringOf>(Value), IStrongOf<string, TestStringOf>
     {
         public static TestStringOf Create(string value) => new(value);
+    }
+
+    [Fact]
+    public void UnchangedTextReusesOnlyInstancesOfTheFactoryType()
+    {
+        TestStringOf text = new("unchanged");
+        Assert.Same(text, text.Trim());
+        StrongString<GenAlias> proxy = Substitute.For<StrongString<GenAlias>>("unchanged");
+        Assert.IsType<GenAlias>(proxy.Trim());
     }
 
     [Fact]

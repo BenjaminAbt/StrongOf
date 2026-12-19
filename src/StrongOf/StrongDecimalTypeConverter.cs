@@ -62,6 +62,7 @@ public class StrongDecimalTypeConverter<TStrong> : TypeConverter
 
     // NaN, infinities and magnitudes beyond decimal's range would throw OverflowException on the cast;
     // they fall through to the base converter's NotSupportedException instead.
+    // Both decimal endpoints round outwards to ±2^96 when converted to double.
     private static bool IsDecimalRange(double value)
-        => double.IsFinite(value) && value >= (double)decimal.MinValue && value <= (double)decimal.MaxValue;
+        => value > (double)decimal.MinValue && value < (double)decimal.MaxValue;
 }

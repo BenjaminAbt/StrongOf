@@ -101,8 +101,12 @@ public sealed partial class HostName : IValidatable, IEquatable<HostName>
     /// <returns><see langword="true"/> if the values are equal; otherwise, <see langword="false"/>.</returns>
     /// <remarks>Comparison is case-insensitive because HostName is defined as case-insensitive by its specification.</remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public new bool Equals(HostName? other)
+    public override bool Equals(HostName? other)
         => other is not null && string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
+
+    /// <inheritdoc />
+    protected override int CompareValue(string other)
+        => string.Compare(Value, other, StringComparison.OrdinalIgnoreCase);
 
     /// <inheritdoc />
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

@@ -53,6 +53,18 @@ public class StrongDecimalJsonConverterTests
     }
 
     [Fact]
+    public void NumericTokenPreservesPrecisionAndWritesInvariantString()
+    {
+        _options.Converters.Add(_converter);
+        TestDecimalOf? value = JsonSerializer.Deserialize<TestDecimalOf>("-0.1234567890123456789012345678", _options);
+        Assert.NotNull(value);
+        Assert.Equal("\"-0.1234567890123456789012345678\"", JsonSerializer.Serialize(value, _options));
+        Assert.Null(JsonSerializer.Deserialize<TestDecimalOf>("1e100", _options));
+        Assert.Null(JsonSerializer.Deserialize<TestDecimalOf>("\"\\u0078\"", _options));
+        Assert.Equal(42, JsonSerializer.Deserialize<TestDecimalOf>("\"\\u00342\"", _options)!.Value);
+    }
+
+    [Fact]
     public void EmptyJsonStringProducesNull()
     {
         _options.Converters.Add(_converter);

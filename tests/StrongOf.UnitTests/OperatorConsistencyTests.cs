@@ -206,6 +206,65 @@ public sealed class OperatorConsistencyTests
     }
 
     [Fact]
+    public void DecimalConverter_RejectsRoundedEndpointsWithoutOverflow()
+    {
+        StrongDecimalTypeConverter<Amount> converter = new();
+        double limit = (double)decimal.MaxValue;
+        Assert.Throws<NotSupportedException>(() => converter.ConvertFrom(limit));
+        Assert.Throws<NotSupportedException>(() => converter.ConvertFrom(-limit));
+        double inside = double.BitDecrement(limit);
+        Assert.Equal((decimal)inside, Assert.IsType<Amount>(converter.ConvertFrom(inside)).Value);
+    }
+
+    [Fact]
+    public void ConverterOutputMatchesSupportedTypesAndCulture()
+    {
+        CheckConverter(new StrongInt32TypeConverter<Count>(), new Count(42), 42, "42");
+        CheckConverter(new StrongInt64TypeConverter<Big>(), new Big(42), 42L, "42");
+        CheckConverter(new StrongDoubleTypeConverter<Ratio>(), new Ratio(1.5), 1.5, "1.5");
+        CheckConverter(new StrongDecimalTypeConverter<Amount>(), new Amount(1.5m), 1.5m, "1.5");
+        CheckConverter(new StrongGuidTypeConverter<Id>(), new Id(Guid.Empty), Guid.Empty, Guid.Empty.ToString());
+        CheckConverter(new StrongBooleanTypeConverter<Flag>(), new Flag(true), true, "True");
+        CheckConverter(new StrongDateTimeTypeConverter<Moment>(), new Moment(DateTime.UnixEpoch), DateTime.UnixEpoch, "1970-01-01T00:00:00.0000000Z");
+        CheckConverter(new StrongTimeSpanTypeConverter<Interval>(), new Interval(TimeSpan.Zero), TimeSpan.Zero, "00:00:00");
+        CheckConverter(new StrongStringTypeConverter<Name>(), new Name("text"), "text", "text");
+        CultureInfo german = CultureInfo.GetCultureInfo("de-DE");
+        Assert.Equal("1,5", new StrongDoubleTypeConverter<Ratio>().ConvertTo(null, german, new Ratio(1.5), typeof(string)));
+        Assert.Equal("1,5", new StrongDecimalTypeConverter<Amount>().ConvertTo(null, german, new Amount(1.5m), typeof(string)));
+    }
+
+    private static void CheckConverter<T>(TypeConverter converter, object strong, T value, string text)
+    {
+        Assert.True(converter.CanConvertTo(typeof(T)));
+        Assert.True(converter.CanConvertTo(typeof(string)));
+        Assert.False(converter.CanConvertTo(typeof(Uri)));
+        Assert.Equal(value, converter.ConvertTo(strong, typeof(T)));
+        Assert.Equal(text, converter.ConvertTo(null, null, strong, typeof(string)));
+        Assert.Equal(text, converter.ConvertToInvariantString(strong));
+        Assert.Throws<NotSupportedException>(() => converter.ConvertTo(strong, typeof(Uri)));
+        Assert.Throws<NotSupportedException>(() => converter.ConvertTo(new object(), typeof(Uri)));
+    }
+
+    [Fact]
+    public void SpanFormattingMatchesUnderlyingValues()
+    {
+        CheckFormat(new Moment(DateTime.UnixEpoch), "O");
+        CheckFormat(new Instant(DateTimeOffset.UnixEpoch), "O");
+        CheckFormat(new Interval(TimeSpan.FromTicks(-1)), "c");
+        CheckFormat(new Big(long.MinValue), "D");
+        CheckFormat(new Ratio(1.5), "F3");
+
+        static void CheckFormat(ISpanFormattable strong, string format)
+        {
+            Span<char> buffer = stackalloc char[64];
+            Assert.True(strong.TryFormat(buffer, out int written, format, CultureInfo.InvariantCulture));
+            Assert.Equal(strong.ToString(format, CultureInfo.InvariantCulture), buffer[..written].ToString());
+            Assert.False(strong.TryFormat([], out int empty, format, CultureInfo.InvariantCulture));
+            Assert.Equal(0, empty);
+        }
+    }
+
+    [Fact]
     public void DecimalConverter_RejectsNonFiniteDouble()
     {
         StrongDecimalTypeConverter<Amount> converter = new();

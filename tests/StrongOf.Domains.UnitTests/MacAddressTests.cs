@@ -83,6 +83,38 @@ public class MacAddressTests
     }
 
     [Fact]
+    public void CanonicalRepresentationsReuseTheStoredString()
+    {
+        MacAddress formatted = new("00:1A:2B:3C:4D:5E");
+        MacAddress compact = new("001A2B3C4D5E");
+        Assert.Same(formatted.Value, formatted.GetNormalized());
+        Assert.Same(compact.Value, compact.GetWithoutSeparators());
+        Assert.True(formatted.Equals(formatted));
+        Assert.False(formatted.Equals((MacAddress?)null));
+    }
+
+    [Theory]
+    [InlineData("00:11-22:33:44:55")]
+    [InlineData("00.11.22.33.44.55")]
+    [InlineData("-001122334455")]
+    [InlineData("G01122334455")]
+    [InlineData("00:11:22:33:44:5G")]
+    public void MalformedAddressesDoNotAliasValidOnes(string input)
+    {
+        MacAddress malformed = new(input);
+        MacAddress valid = new("001122334455");
+        Assert.False(MacAddress.TryCreate(input, out _));
+        Assert.Same(input, malformed.GetNormalized());
+        Assert.NotEqual(valid, malformed);
+        Assert.True(valid < malformed);
+        Assert.True(malformed > valid);
+        MacAddress lower = new(input.ToLowerInvariant());
+        Assert.Equal(malformed, lower);
+        Assert.Equal(malformed.GetHashCode(), lower.GetHashCode());
+        Assert.Equal(input.Replace(":", "", StringComparison.Ordinal).Replace("-", "", StringComparison.Ordinal), malformed.GetWithoutSeparators());
+    }
+
+    [Fact]
     public void Equality_SameValue_ReturnsTrue()
     {
         // Arrange

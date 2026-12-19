@@ -9,11 +9,11 @@ namespace StrongOf;
 public abstract partial class StrongString<TStrong>
 {
     /// <summary>
-    /// Determines whether two specified instances are equal using ordinal comparison.
+    /// Uses strong type equality for wrappers and ordinal comparison for raw strings.
     /// </summary>
     /// <param name="strong">The first instance to compare.</param>
     /// <param name="other">The object to compare. Can be a <see cref="string"/> or another <see cref="StrongString{TStrong}"/>.</param>
-    /// <returns><c>true</c> if both represent the same string (ordinal comparison); otherwise, <c>false</c>.</returns>
+    /// <returns><c>true</c> if both represent the same value; otherwise, <c>false</c>.</returns>
     /// <example>
     /// <code>
     /// Email email1 = new("user@example.com");
@@ -38,7 +38,7 @@ public abstract partial class StrongString<TStrong>
 
         if (other is StrongString<TStrong> otherStrong)
         {
-            return string.Equals(strong.Value, otherStrong.Value, StringComparison.Ordinal);
+            return strong.Equals(otherStrong);
         }
 
         return false;
@@ -57,7 +57,7 @@ public abstract partial class StrongString<TStrong>
     }
 
     /// <summary>
-    /// Determines whether the left operand is less than the right operand using ordinal comparison.
+    /// Determines whether the left operand is less than the right operand.
     /// </summary>
     /// <param name="left">The left-hand operand.</param>
     /// <param name="right">The right-hand operand.</param>
@@ -72,17 +72,17 @@ public abstract partial class StrongString<TStrong>
     /// </example>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool operator <(StrongString<TStrong>? left, StrongString<TStrong>? right)
-        => left is not null && right is not null && string.CompareOrdinal(left.Value, right.Value) < 0;
+        => left is not null && right is not null && left.CompareValue(right.Value) < 0;
 
     /// <summary>
-    /// Determines whether the left operand is greater than the right operand using ordinal comparison.
+    /// Determines whether the left operand is greater than the right operand.
     /// </summary>
     /// <param name="left">The left-hand operand.</param>
     /// <param name="right">The right-hand operand.</param>
     /// <returns><c>true</c> if left is greater than right; otherwise, <c>false</c>.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool operator >(StrongString<TStrong>? left, StrongString<TStrong>? right)
-        => left is not null && right is not null && string.CompareOrdinal(left.Value, right.Value) > 0;
+        => left is not null && right is not null && left.CompareValue(right.Value) > 0;
 
     /// <summary>
     /// Determines whether the left operand is less than or equal to the right operand.
@@ -92,7 +92,7 @@ public abstract partial class StrongString<TStrong>
     /// <returns><c>true</c> if left is less than or equal to right; otherwise, <c>false</c>.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool operator <=(StrongString<TStrong>? left, StrongString<TStrong>? right)
-        => left is null ? right is null : right is not null && string.CompareOrdinal(left.Value, right.Value) <= 0;
+        => left is null ? right is null : right is not null && left.CompareValue(right.Value) <= 0;
 
     /// <summary>
     /// Determines whether the left operand is greater than or equal to the right operand.
@@ -102,7 +102,7 @@ public abstract partial class StrongString<TStrong>
     /// <returns><c>true</c> if left is greater than or equal to right; otherwise, <c>false</c>.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool operator >=(StrongString<TStrong>? left, StrongString<TStrong>? right)
-        => left is null ? right is null : right is not null && string.CompareOrdinal(left.Value, right.Value) >= 0;
+        => left is null ? right is null : right is not null && left.CompareValue(right.Value) >= 0;
 
     // Typed comparisons between two instances of the same strong type. Without them, comparing two
     // strong values binds to the object-based overloads and runs a chain of type checks.
@@ -116,7 +116,7 @@ public abstract partial class StrongString<TStrong>
     /// <returns><c>true</c> if both are <c>null</c> or both represent the same value; otherwise, <c>false</c>.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool operator ==(StrongString<TStrong>? left, StrongString<TStrong>? right)
-        => left is null ? right is null : right is not null && string.Equals(left.Value, right.Value, StringComparison.Ordinal);
+        => left is null ? right is null : left.Equals(right);
 
     /// <summary>
     /// Determines whether two <see cref="StrongString{TStrong}"/> instances do not represent the same value.

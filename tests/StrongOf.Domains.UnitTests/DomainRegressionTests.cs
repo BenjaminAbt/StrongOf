@@ -25,6 +25,57 @@ public sealed class DomainRegressionTests
     }
 
     [Fact]
+    public void EquivalentValuesSortTogetherAcrossTypedAndBaseViews()
+    {
+        CheckEquivalent(new CurrencyCode("EUR"), new CurrencyCode("eur"));
+        CheckEquivalent(new HostName("Example.com"), new HostName("example.COM"));
+        CheckEquivalent(new CountryCode("DE"), new CountryCode("de"));
+        CheckEquivalent(new LanguageCode("en"), new LanguageCode("EN"));
+        CheckEquivalent(new Locale("en-US"), new Locale("EN-us"));
+        CheckEquivalent(new FileExtension(".PDF"), new FileExtension(".pdf"));
+        CheckEquivalent(new MimeType("Text/Plain"), new MimeType("text/plain"));
+        CheckEquivalent(new MacAddress("AA:BB:CC:DD:EE:FF"), new MacAddress("aabbccddeeff"));
+    }
+
+    private static void CheckEquivalent<T>(T first, T second)
+        where T : StrongString<T>, IStrongOf<string, T>
+    {
+        Assert.Single(new SortedSet<T> { first, second });
+        Assert.Equal(0, first.CompareTo(second));
+        Assert.Equal(0, first.CompareTo((object)second));
+        Assert.True(first.Equals(second));
+        Assert.True(first == second);
+        Assert.True(first == (object)second);
+        Assert.False(first < second);
+        Assert.False(first > second);
+        Assert.True(first <= second);
+        Assert.True(first >= second);
+        StrongOf<string, T> left = first;
+        StrongOf<string, T> right = second;
+        Assert.True(left == right);
+        Assert.True(left == (object)right);
+        Assert.True(left.Equals(right));
+        Assert.False(left.Equals((StrongOf<string, T>?)null));
+        Assert.Single(new HashSet<StrongOf<string, T>> { left, right });
+    }
+
+    [Fact]
+    public void NullValuesRemainDistinctFromDomainValues()
+    {
+        Assert.True((CurrencyCode?)null == null);
+        Assert.True((CountryCode?)null == null);
+        Assert.True((LanguageCode?)null == null);
+        Assert.True((Locale?)null == null);
+        Assert.True((FileExtension?)null == null);
+        Assert.True((MimeType?)null == null);
+        Assert.True((MacAddress?)null == null);
+        Assert.True(new LanguageCode("en") != null);
+        Assert.True(new Locale("en-US") != null);
+        Assert.True(new FileExtension(".pdf") != null);
+        Assert.True(new MimeType("text/plain") != null);
+    }
+
+    [Fact]
     public void CaseInsensitiveTypes_EqualityOperatorsMatchEquals()
     {
         HostName upper = new("A.com");
@@ -363,6 +414,46 @@ public sealed class DomainRegressionTests
         Assert.False(MiddleName.TryCreate(null, out _));
         Assert.True(Url.TryCreate("https://example.com", out Url? url));
         Assert.NotNull(url);
+    }
+
+    [Fact]
+    public void TryCreate_AcceptsBoundariesAndRejectsOutOfRangeValues()
+    {
+        Assert.True(Age.TryCreate(Age.MaxValue, out _));
+        Assert.True(BirthYear.TryCreate(2000, out _));
+        Assert.False(BirthYear.TryCreate(int.MaxValue, out _));
+        Assert.True(TemperatureCelsius.TryCreate(TemperatureCelsius.MinValue, out _));
+        Assert.False(TemperatureCelsius.TryCreate(TemperatureCelsius.MinValue - 1, out _));
+        Assert.True(HeightCm.TryCreate(HeightCm.MaxValue, out HeightCm? height));
+        Assert.Same(height, height.Clamp());
+        Assert.True(WeightKg.TryCreate(WeightKg.MaxValue, out WeightKg? weight));
+        Assert.Same(weight, weight.Clamp());
+    }
+
+    [Fact]
+    public void TryCreate_ValidatesNonNullStrings()
+    {
+        Assert.True(TimeZoneId.TryCreate(TimeZoneInfo.Utc.Id, out _));
+        Assert.False(TimeZoneId.TryCreate("", out _));
+        Assert.True(FilePath.TryCreate("notes.txt", out _));
+        Assert.False(FilePath.TryCreate("notes\0.txt", out _));
+        Assert.True(MiddleName.TryCreate("Ada", out _));
+        Assert.False(MiddleName.TryCreate(" ", out _));
+        Assert.False(Url.TryCreate("relative", out _));
+        Assert.False(Networking.HttpMethod.TryCreate(null, out _));
+        Assert.False(Networking.HttpMethod.TryCreate("INVALID", out _));
+        Assert.True(Networking.HttpMethod.TryCreate("get", out _));
+    }
+
+    [Fact]
+    public void LongAndBlankInputsHaveDefinedNormalizationResults()
+    {
+        Iban tooLong = new(new string('A', 35));
+        Assert.False(tooLong.IsValidChecksum());
+        Assert.Empty(tooLong.GetCountryCode());
+        Assert.Empty(new Iban("    ").ToFormattedString());
+        Assert.Equal("1", new Isbn(new string('-', 65) + "1").ToNormalizedString());
+        Assert.Equal("1", new PhoneNumber(new string(' ', 129) + "1").GetNormalized());
     }
 
     [Fact]

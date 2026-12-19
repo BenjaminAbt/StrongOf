@@ -72,6 +72,20 @@ public class StrongDateTimeOffsetJsonConverterTests
     }
 
     [Fact]
+    public void EscapedOffsetAcrossSegmentsRetainsTicksAndOffset()
+    {
+        Utf8JsonReader reader = SegmentedJson.CreateReader("\"2025-01-02T03:04:05.0000001\\u00", "2B05:30\"");
+        Assert.True(reader.Read());
+        TestDateTimeOffsetOf? value = _converter.Read(ref reader, typeof(TestDateTimeOffsetOf), _options);
+        Assert.NotNull(value);
+        Assert.Equal(TimeSpan.FromMinutes(330), value.Value.Offset);
+        Assert.Equal(1, value.Value.Ticks % TimeSpan.TicksPerSecond);
+        _options.Converters.Add(_converter);
+        string json = JsonSerializer.Serialize(value, _options);
+        Assert.Equal("2025-01-02T03:04:05.0000001+05:30", JsonSerializer.Deserialize<string>(json));
+    }
+
+    [Fact]
     public void EmptyJsonStringProducesNull()
     {
         _options.Converters.Add(_converter);

@@ -124,22 +124,26 @@ public sealed class StrongOfModelBinderProvider : IModelBinderProvider
     {
         ArgumentNullException.ThrowIfNull(assemblies);
 
-        HashSet<Type> discoveredStrongTypes = [];
+        Dictionary<Type, Type> binderMap = [];
 
         foreach (Assembly assembly in assemblies)
         {
             foreach (Type type in GetLoadableTypes(assembly))
             {
-                // We only register concrete model types. Generic type definitions and abstract
-                // classes cannot be materialized by MVC and therefore cannot be bound.
-                if (type.IsClass && !type.IsAbstract && !type.IsGenericTypeDefinition && TryResolveBinderType(type, out _))
+                // Keep the closed binder so we only walk the hierarchy and call MakeGenericType once.
+                if (type.IsClass && !binderMap.ContainsKey(type) && TryResolveBinderType(type, out Type? binder))
                 {
-                    discoveredStrongTypes.Add(type);
+                    binderMap.Add(type, binder);
                 }
             }
         }
 
-        return CreateBinderMap(discoveredStrongTypes);
+        if (binderMap.Count == 0)
+        {
+            throw new ArgumentException("At least one supported StrongOf type must be provided.", nameof(assemblies));
+        }
+
+        return binderMap;
     }
 
     /// <summary>
@@ -172,7 +176,7 @@ public sealed class StrongOfModelBinderProvider : IModelBinderProvider
     {
         ArgumentNullException.ThrowIfNull(strongType);
 
-        if (strongType.IsAbstract || strongType.IsGenericTypeDefinition)
+        if (strongType.IsAbstract || strongType.ContainsGenericParameters)
         {
             binderType = null;
             return false;

@@ -66,7 +66,9 @@ public sealed class StrongOfValidationFilter : IEndpointFilter
             Type parameterType = parameters[i].ParameterType;
             if (typeof(IValidatable).IsAssignableFrom(parameterType))
             {
-                (validated ??= []).Add(new ValidatedParameter(i, parameters[i].Name ?? parameterType.Name));
+                string name = parameters[i].Name ?? parameterType.Name;
+                validated ??= [];
+                validated.Add(new ValidatedParameter(i, name));
             }
         }
 

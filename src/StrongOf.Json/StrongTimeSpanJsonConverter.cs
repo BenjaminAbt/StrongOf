@@ -28,16 +28,7 @@ public class StrongTimeSpanJsonConverter<TStrong> : JsonConverter<TStrong>
     public override TStrong? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
         // The longest "c" value is 26 bytes. Keep accepting longer legacy and escaped inputs.
-        const int BufferSize = 32;
-        if (reader.TokenType == JsonTokenType.Null)
-        {
-            return null;
-        }
-
-        Span<char> buffer = stackalloc char[BufferSize];
-        ReadOnlySpan<char> value = (reader.HasValueSequence ? reader.ValueSequence.Length : reader.ValueSpan.Length) <= BufferSize
-            ? buffer[..reader.CopyString(buffer)]
-            : reader.GetString().AsSpan();
+        ReadOnlySpan<char> value = JsonValue.ReadString(in reader, stackalloc char[32]);
         return TimeSpan.TryParse(value, CultureInfo.InvariantCulture, out TimeSpan duration) ? TStrong.Create(duration) : null;
     }
 

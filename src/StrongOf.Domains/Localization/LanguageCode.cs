@@ -40,8 +40,12 @@ public sealed partial class LanguageCode : IValidatable, IEquatable<LanguageCode
     /// <returns><see langword="true"/> if the values are equal; otherwise, <see langword="false"/>.</returns>
     /// <remarks>Comparison is case-insensitive because LanguageCode is defined as case-insensitive by its specification.</remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public new bool Equals(LanguageCode? other)
+    public override bool Equals(LanguageCode? other)
         => other is not null && string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
+
+    /// <inheritdoc />
+    protected override int CompareValue(string other)
+        => string.Compare(Value, other, StringComparison.OrdinalIgnoreCase);
 
     /// <inheritdoc />
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

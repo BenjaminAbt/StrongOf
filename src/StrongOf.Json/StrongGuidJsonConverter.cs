@@ -32,13 +32,8 @@ public class StrongGuidJsonConverter<TStrong> : JsonConverter<TStrong>
         }
 
         // Compatibility path for the other formats accepted by Guid.TryParse ("N", "B", "P").
-        string? value = reader.GetString();
-        if (string.IsNullOrEmpty(value) is false && StrongGuid<TStrong>.TryParse(value, null, out TStrong? strong))
-        {
-            return strong;
-        }
-
-        return null;
+        ReadOnlySpan<char> value = JsonValue.ReadString(in reader, stackalloc char[68]);
+        return StrongGuid<TStrong>.TryParse(value, null, out TStrong? strong) ? strong : null;
     }
 
     /// <summary>

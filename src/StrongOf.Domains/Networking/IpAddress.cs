@@ -40,7 +40,10 @@ public sealed partial class IpAddress : IValidatable
     /// </example>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsValidFormat()
-        => TryParseStrict(Value, out _);
+        => IsValidAddress(Value);
+
+    private static bool IsValidAddress(string value)
+        => value.AsSpan().Contains(':') ? IPAddress.TryParse(value, out _) : IsDottedQuad(value);
 
     /// <summary>
     /// Determines whether the IP address is IPv4.
@@ -54,8 +57,7 @@ public sealed partial class IpAddress : IValidatable
     /// </example>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsIPv4()
-        => TryParseStrict(Value, out IPAddress? ip) &&
-           ip.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork;
+        => IsDottedQuad(Value);
 
     /// <summary>
     /// Determines whether the IP address is IPv6.
@@ -69,8 +71,7 @@ public sealed partial class IpAddress : IValidatable
     /// </example>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsIPv6()
-        => TryParseStrict(Value, out IPAddress? ip) &&
-           ip.AddressFamily == System.Net.Sockets.AddressFamily.InterNetworkV6;
+        => Value.AsSpan().Contains(':') && IPAddress.TryParse(Value, out _);
 
     /// <summary>
     /// Determines whether the IP address is a loopback address.
@@ -99,17 +100,8 @@ public sealed partial class IpAddress : IValidatable
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool TryCreate(string? value, [NotNullWhen(true)] out IpAddress? result)
     {
-        if (value is not null)
-        {
-            IpAddress candidate = new(value);
-            if (candidate.IsValidFormat())
-            {
-                result = candidate;
-                return true;
-            }
-        }
-        result = null;
-        return false;
+        result = value is not null && IsValidAddress(value) ? new(value) : null;
+        return result is not null;
     }
 
     /// <summary>
@@ -119,18 +111,13 @@ public sealed partial class IpAddress : IValidatable
     /// </summary>
     private static bool TryParseStrict(string value, [NotNullWhen(true)] out IPAddress? address)
     {
-        if (!IPAddress.TryParse(value, out address))
-        {
-            return false;
-        }
-
-        if (address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork && !IsDottedQuad(value))
+        if (!value.AsSpan().Contains(':') && !IsDottedQuad(value))
         {
             address = null;
             return false;
         }
 
-        return true;
+        return IPAddress.TryParse(value, out address);
     }
 
     private static bool IsDottedQuad(ReadOnlySpan<char> value)
@@ -141,7 +128,6 @@ public sealed partial class IpAddress : IValidatable
             ReadOnlySpan<char> part = value[range];
             if (++parts > 4
                 || part.Length is 0 or > 3
-                || part.ContainsAnyExceptInRange('0', '9')
                 || (part.Length > 1 && part[0] == '0'))
             {
                 return false;
@@ -150,6 +136,11 @@ public sealed partial class IpAddress : IValidatable
             int octet = 0;
             foreach (char digit in part)
             {
+                if (!char.IsAsciiDigit(digit))
+                {
+                    return false;
+                }
+
                 octet = (octet * 10) + (digit - '0');
             }
 

@@ -170,7 +170,7 @@ public abstract partial class StrongString<TStrong>(string Value)
 
         if (other is TStrong otherStrong)
         {
-            return string.CompareOrdinal(Value, otherStrong.Value);
+            return CompareValue(otherStrong.Value);
         }
 
         throw new ArgumentException($"Object is not a {typeof(TStrong)}", nameof(other));
@@ -193,8 +193,18 @@ public abstract partial class StrongString<TStrong>(string Value)
             return 1;
         }
 
-        return string.CompareOrdinal(Value, other.Value);
+        return CompareValue(other.Value);
     }
+
+    /// <summary>
+    /// Compares the stored value with another value of the same strong type.
+    /// Types with custom equality must order equivalent values together.
+    /// </summary>
+    protected virtual int CompareValue(string other) => string.CompareOrdinal(Value, other);
+
+    /// <inheritdoc />
+    public override bool Equals(StrongOf<string, TStrong>? other)
+        => other is TStrong typed && Equals(typed);
 
     /// <summary>
     /// Determines whether the specified strong type instance is equal to the current instance.
@@ -211,7 +221,7 @@ public abstract partial class StrongString<TStrong>(string Value)
     /// </code>
     /// </example>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public bool Equals(TStrong? other)
+    public virtual bool Equals(TStrong? other)
     {
         if (other is null)
         {

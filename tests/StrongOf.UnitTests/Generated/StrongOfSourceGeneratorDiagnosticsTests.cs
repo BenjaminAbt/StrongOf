@@ -188,6 +188,10 @@ public sealed class StrongOfSourceGeneratorDiagnosticsTests
     [InlineData("public class Parent { [StrongGuid] public partial class Id; }", "STRONG002")]
     [InlineData("[Strong<short>] public partial class Id;", "STRONG003")]
     [InlineData("[Strong<int[]>] public partial class Id;", "STRONG003")]
+    [InlineData("[Strong<System.Nullable<int>>] public partial class Id;", "STRONG003")]
+    [InlineData("public class Outer { public class Guid; } [Strong<Outer.Guid>] public partial class Id;", "STRONG003")]
+    [InlineData("public class Guid; [Strong<Guid>] public partial class Id;", "STRONG003")]
+    [InlineData("namespace Other.System { public class Guid; } [Strong<Other.System.Guid>] public partial class Id;", "STRONG003")]
     [InlineData("[Strong(typeof(short))] public partial class Id;", "STRONG003")]
     [InlineData("[StrongGuid] public partial record Id;", "STRONG006")]
     [InlineData("[StrongGuid] public static partial class Id;", "STRONG006")]
@@ -244,6 +248,38 @@ public sealed class StrongOfSourceGeneratorDiagnosticsTests
             """;
 
         Assert.DoesNotContain(RunGenerator(source), static d => d.Severity == DiagnosticSeverity.Error);
+    }
+
+    [Fact]
+    public void SimilarAttributeNamesDoNotConflictWithMarkers()
+    {
+        const string source = """
+            using StrongOf.SourceGeneration;
+            namespace StrongOf.SourceGeneration
+            {
+                public class Outer { public class StrongInt32Attribute : System.Attribute; }
+            }
+            namespace Other.SourceGeneration { public class StrongInt32Attribute : System.Attribute; }
+            namespace Other.StrongOf.SourceGeneration { public class StrongInt32Attribute : System.Attribute; }
+            [Outer.StrongInt32, Other.SourceGeneration.StrongInt32, Other.StrongOf.SourceGeneration.StrongInt32, StrongGuid]
+            public partial class Id;
+            """;
+
+        Assert.DoesNotContain(RunGenerator(source), static d => d.Severity == DiagnosticSeverity.Error);
+    }
+
+    [Fact]
+    public void MissingAttributeDoesNotPreventValidMarkerGeneration()
+    {
+        const string source = """
+            using StrongOf.SourceGeneration;
+            [Missing, StrongGuid] public partial class Id;
+            public static class Consumer { public static Id New() => Id.Create(System.Guid.Empty); }
+            """;
+
+        ImmutableArray<Diagnostic> diagnostics = RunGenerator(source);
+        Assert.Contains(diagnostics, static d => string.Equals(d.Id, "CS0246", StringComparison.Ordinal));
+        Assert.DoesNotContain(diagnostics, static d => d.Id is "STRONG004" or "CS0117" or "CS8785");
     }
 
     [Fact]

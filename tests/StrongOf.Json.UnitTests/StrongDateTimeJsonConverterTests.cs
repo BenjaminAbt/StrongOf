@@ -51,7 +51,7 @@ public class StrongDateTimeJsonConverterTests
         string json = Encoding.UTF8.GetString(stream.ToArray());
 
         // Assert
-        Assert.Equal("2023-12-17T14:24:22.6412808Z", strong.ToStringIso8601());
+        Assert.Equal("\"2023-12-17T14:24:22.6412808Z\"", json);
     }
 
     [Fact]
