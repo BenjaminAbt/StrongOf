@@ -1,6 +1,5 @@
 ﻿// Copyright © BEN ABT (https://benjamin-abt.com) - all rights reserved
 
-using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -26,15 +25,13 @@ public class StrongDecimalJsonConverter<TStrong> : JsonConverter<TStrong>
     /// </returns>
     public override TStrong? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
-        string? value = reader.GetString();
-        // Parse with invariant culture so decimal separators are deterministic regardless
-        // of server locale.
-        if (string.IsNullOrEmpty(value) is false && StrongDecimal<TStrong>.TryParse(value, CultureInfo.InvariantCulture.NumberFormat, out TStrong? strong))
+        // Also accept canonical JSON numbers, which is how OpenAPI describes this type.
+        if (reader.TokenType == JsonTokenType.Number)
         {
-            return strong;
+            return reader.TryGetDecimal(out decimal number) ? TStrong.Create(number) : null;
         }
 
-        return null;
+        return JsonValue.ReadQuotedNumber<TStrong>(ref reader);
     }
 
     /// <summary>
@@ -44,7 +41,5 @@ public class StrongDecimalJsonConverter<TStrong> : JsonConverter<TStrong>
     /// <param name="strong">The value to write.</param>
     /// <param name="options">Options to control the serializer behavior during writing.</param>
     public override void Write(Utf8JsonWriter writer, TStrong strong, JsonSerializerOptions options)
-        // Keep decimal payloads as strings to avoid culture issues and numeric round-trip
-        // surprises in systems that coerce JSON numbers to floating-point.
-        => writer.WriteStringValue(strong.Value.ToString(CultureInfo.InvariantCulture.NumberFormat));
+        => JsonValue.WriteInvariantString(writer, strong.Value);
 }

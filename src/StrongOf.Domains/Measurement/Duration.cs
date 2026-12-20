@@ -31,7 +31,7 @@ public sealed partial class Duration
     /// Determines whether the duration is positive (greater than <see cref="TimeSpan.Zero"/>).
     /// </summary>
     /// <returns><see langword="true"/> if the value is positive; otherwise, <see langword="false"/>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsPositive()
         => Value > TimeSpan.Zero;
 
@@ -39,7 +39,7 @@ public sealed partial class Duration
     /// Determines whether the duration is zero.
     /// </summary>
     /// <returns><see langword="true"/> if the value is <see cref="TimeSpan.Zero"/>; otherwise, <see langword="false"/>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsZero()
         => Value == TimeSpan.Zero;
 }

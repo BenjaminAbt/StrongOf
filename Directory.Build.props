@@ -42,6 +42,8 @@
     <DefaultLanguage>en-US</DefaultLanguage>
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- Apply .editorconfig code-style rules (e.g. IDE0008 explicit types) during build, not only in the IDE -->
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
     <ContinuousIntegrationBuild Condition="'$(GITHUB_ACTIONS)' == 'true'">true</ContinuousIntegrationBuild>
   </PropertyGroup>
 
@@ -103,6 +105,10 @@
   <PropertyGroup Condition="'$(IsTestProject)' == 'true'" Label="Coverage">
     <UseMicrosoftTestingPlatformRunner>true</UseMicrosoftTestingPlatformRunner>
   </PropertyGroup>
+
+  <ItemGroup Condition="'$(TargetFramework)' == 'net9.0' AND ('$(IsTestProject)' == 'true' OR '$(IsBenchmarkProject)' == 'true')">
+    <PackageReference Include="System.Text.Json" />
+  </ItemGroup>
 
   <ItemGroup Label="Default Test Dependencies" Condition="'$(IsTestProject)' == 'true'">
     <PackageReference Include="Microsoft.NET.Test.Sdk" />

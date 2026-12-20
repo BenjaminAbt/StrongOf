@@ -16,7 +16,7 @@ namespace StrongOf.Domains.People;
 /// </remarks>
 /// <example>
 /// <code>
-/// var dob = new DateOfBirth(new DateTime(1990, 5, 12));
+/// DateOfBirth dob = new(new DateTime(1990, 5, 12));
 /// bool isPast = dob.IsInPast();
 /// </code>
 /// </example>
@@ -29,7 +29,7 @@ public sealed partial class DateOfBirth
     /// Determines whether the date of birth is in the past (UTC).
     /// </summary>
     /// <returns><see langword="true"/> if the value is before <see cref="DateTime.UtcNow"/>; otherwise, <see langword="false"/>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsInPast()
         => Value < DateTime.UtcNow;
 
@@ -37,7 +37,7 @@ public sealed partial class DateOfBirth
     /// Determines whether the date of birth is in the future (UTC).
     /// </summary>
     /// <returns><see langword="true"/> if the value is after <see cref="DateTime.UtcNow"/>; otherwise, <see langword="false"/>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsInFuture()
         => Value > DateTime.UtcNow;
 
@@ -49,7 +49,7 @@ public sealed partial class DateOfBirth
     /// <see langword="true"/> if the value is not more than <paramref name="maxYears"/> years in the past
     /// and not in the future; otherwise, <see langword="false"/>.
     /// </returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsReasonableAge(int maxYears = 130)
         => Value >= DateTime.UtcNow.AddYears(-maxYears) && Value <= DateTime.UtcNow;
 }

@@ -1,7 +1,9 @@
 // Copyright © BEN ABT (https://benjamin-abt.com) - all rights reserved
 
+using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
 
 namespace StrongOf.Json;
 
@@ -25,15 +27,9 @@ public class StrongTimeSpanJsonConverter<TStrong> : JsonConverter<TStrong>
     /// </returns>
     public override TStrong? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
-        string? value = reader.GetString();
-        // TryParse intentionally accepts both canonical "c" payloads and common legacy
-        // formats so existing integrations keep working.
-        if (string.IsNullOrEmpty(value) is false && TimeSpan.TryParse(value, out TimeSpan ts))
-        {
-            return StrongOf<TimeSpan, TStrong>.From(ts);
-        }
-
-        return null;
+        // The longest "c" value is 26 bytes. Keep accepting longer legacy and escaped inputs.
+        ReadOnlySpan<char> value = JsonValue.ReadString(in reader, stackalloc char[32]);
+        return TimeSpan.TryParse(value, CultureInfo.InvariantCulture, out TimeSpan duration) ? TStrong.Create(duration) : null;
     }
 
     /// <summary>
@@ -43,5 +39,5 @@ public class StrongTimeSpanJsonConverter<TStrong> : JsonConverter<TStrong>
     /// <param name="strong">The value to write.</param>
     /// <param name="options">Options to control the serializer behavior during writing.</param>
     public override void Write(Utf8JsonWriter writer, TStrong strong, JsonSerializerOptions options)
-        => writer.WriteStringValue(strong.Value.ToString("c"));
+        => JsonMetadataServices.TimeSpanConverter.Write(writer, strong.Value, options);
 }

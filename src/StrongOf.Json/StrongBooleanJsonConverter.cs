@@ -32,13 +32,8 @@ public class StrongBooleanJsonConverter<TStrong> : JsonConverter<TStrong>
         }
 
         // Compatibility path for payloads that carry boolean values as strings.
-        string? value = reader.GetString();
-        if (string.IsNullOrEmpty(value) is false && StrongBoolean<TStrong>.TryParse(value, null, out TStrong? strong))
-        {
-            return strong;
-        }
-
-        return null;
+        ReadOnlySpan<char> value = JsonValue.ReadString(in reader, stackalloc char[32]);
+        return StrongBoolean<TStrong>.TryParse(value, null, out TStrong? strong) ? strong : null;
     }
 
     /// <summary>

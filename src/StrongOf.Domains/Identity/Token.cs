@@ -20,7 +20,7 @@ namespace StrongOf.Domains.Identity;
 /// </remarks>
 /// <example>
 /// <code>
-/// var token = new Token(jwtString);
+/// Token token = new(jwtString);
 /// httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token.Value);
 /// </code>
 /// </example>
@@ -33,7 +33,7 @@ public sealed partial class Token
     /// Determines whether the token has a non-empty value.
     /// </summary>
     /// <returns><see langword="true"/> if the token string is not <see langword="null"/>, empty, or whitespace; otherwise, <see langword="false"/>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool HasValue()
         => !string.IsNullOrWhiteSpace(Value);
 }

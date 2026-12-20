@@ -53,6 +53,14 @@ public class StrongGuidJsonConverterTests
     }
 
     [Fact]
+    public void CompactGuidIsAccepted()
+    {
+        _options.Converters.Add(_converter);
+        Guid guid = Guid.NewGuid();
+        Assert.Equal(guid, JsonSerializer.Deserialize<TestGuidOf>($"\"{guid:N}\"", _options)?.Value);
+    }
+
+    [Fact]
     public void EmptyJsonStringProducesNull()
     {
         _options.Converters.Add(_converter);

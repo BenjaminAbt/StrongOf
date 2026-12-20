@@ -36,6 +36,33 @@ public class StrongCharJsonConverterTests
     }
 
     [Fact]
+    public void Read_HandlesEscapesAcrossSegments()
+    {
+        Utf8JsonReader reader = SegmentedJson.CreateReader("\"\\u00", "E9\"");
+        Assert.True(reader.Read());
+        Assert.Equal('é', _converter.Read(ref reader, typeof(TestCharOf), _options)?.Value);
+    }
+
+    [Theory]
+    [InlineData("null")]
+    [InlineData("\"ab\"")]
+    [InlineData("\"abcdefg\"")]
+    [InlineData("\"😀\"")]
+    public void Read_WithoutExactlyOneChar_ReturnsNull(string json)
+    {
+        Utf8JsonReader reader = new(Encoding.UTF8.GetBytes(json));
+        Assert.True(reader.Read());
+        Assert.Null(_converter.Read(ref reader, typeof(TestCharOf), _options));
+    }
+
+    [Fact]
+    public void Read_NumberIsNotAString()
+    {
+        _options.Converters.Add(_converter);
+        Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<TestCharOf>("1234567", _options));
+    }
+
+    [Fact]
     public void Write_ValidStrongChar_WritesJson()
     {
         // Arrange

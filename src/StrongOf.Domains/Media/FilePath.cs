@@ -1,7 +1,9 @@
 // Copyright © BEN ABT (https://benjamin-abt.com) - all rights reserved
 
+using System.Buffers;
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Runtime.CompilerServices;
 
@@ -29,6 +31,9 @@ namespace StrongOf.Domains.Media;
 [StrongString]
 public sealed partial class FilePath : IValidatable
 {
+    // Path.GetInvalidPathChars() allocates a new array per call; build the lookup once.
+    private static readonly SearchValues<char> s_invalidPathChars = SearchValues.Create(Path.GetInvalidPathChars());
+
     /// <summary>
     /// Validates whether the file path contains no invalid path characters.
     /// </summary>
@@ -36,7 +41,7 @@ public sealed partial class FilePath : IValidatable
     /// <see langword="true"/> if the value is non-empty and contains no characters from
     /// <see cref="Path.GetInvalidPathChars"/>; otherwise, <see langword="false"/>.
     /// </returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsValidFormat()
         => IsValidPath();
 
@@ -47,7 +52,7 @@ public sealed partial class FilePath : IValidatable
     /// <see langword="true"/> if the value is non-empty and contains no characters from
     /// <see cref="Path.GetInvalidPathChars"/>; otherwise, <see langword="false"/>.
     /// </returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsValidPath()
     {
         if (string.IsNullOrWhiteSpace(Value))
@@ -55,14 +60,14 @@ public sealed partial class FilePath : IValidatable
             return false;
         }
 
-        return Value.IndexOfAny(Path.GetInvalidPathChars()) < 0;
+        return !Value.AsSpan().ContainsAny(s_invalidPathChars);
     }
 
     /// <summary>
     /// Gets the file extension of the path.
     /// </summary>
     /// <returns>The extension including the leading dot (e.g. <c>".txt"</c>), or an empty string if there is no extension.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public string GetExtension()
         => Path.GetExtension(Value);
 
@@ -70,7 +75,29 @@ public sealed partial class FilePath : IValidatable
     /// Gets the file name of the path.
     /// </summary>
     /// <returns>The file name including extension (e.g. <c>"file.txt"</c>).</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public string GetFileName()
         => Path.GetFileName(Value);
+
+    /// <summary>
+    /// Tries to create a new instance if <paramref name="value"/> satisfies <see cref="IsValidFormat"/>.
+    /// </summary>
+    /// <param name="value">The value to validate and wrap.</param>
+    /// <param name="result">
+    /// When this method returns, contains the created instance if the value is valid;
+    /// otherwise, <see langword="null"/>.
+    /// </param>
+    /// <returns><see langword="true"/> if the value is non-null and passes <see cref="IsValidFormat"/>; otherwise, <see langword="false"/>.</returns>
+    public static bool TryCreate(string? value, [NotNullWhen(true)] out FilePath? result)
+    {
+        if (value is null)
+        {
+            result = null;
+            return false;
+        }
+
+        FilePath candidate = new(value);
+        result = candidate.IsValidFormat() ? candidate : null;
+        return result is not null;
+    }
 }

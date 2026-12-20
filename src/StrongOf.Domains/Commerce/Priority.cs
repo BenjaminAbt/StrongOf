@@ -17,8 +17,8 @@ namespace StrongOf.Domains.Commerce;
 /// </remarks>
 /// <example>
 /// <code>
-/// var priority = new Priority(1);
-/// var tasks = queue.OrderBy(t => t.Priority);
+/// Priority priority = new(1);
+/// IOrderedEnumerable&lt;WorkItem&gt; tasks = queue.OrderBy(t => t.Priority);
 /// </code>
 /// </example>
 [DebuggerDisplay("{Value}")]
@@ -31,7 +31,7 @@ public sealed partial class Priority
     /// </summary>
     /// <param name="other">The priority to compare against.</param>
     /// <returns><see langword="true"/> if this priority's numeric value is less than <paramref name="other"/>'s; otherwise, <see langword="false"/>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsHigherThan(Priority other)
         => Value < other.Value;
 
@@ -40,7 +40,7 @@ public sealed partial class Priority
     /// </summary>
     /// <param name="other">The priority to compare against.</param>
     /// <returns><see langword="true"/> if this priority's numeric value is greater than <paramref name="other"/>'s; otherwise, <see langword="false"/>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsLowerThan(Priority other)
         => Value > other.Value;
 }

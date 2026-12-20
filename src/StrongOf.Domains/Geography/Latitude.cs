@@ -2,6 +2,7 @@
 
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 
 namespace StrongOf.Domains.Geography;
@@ -41,12 +42,12 @@ public sealed partial class Latitude : IValidatable
     /// Validates whether the latitude is within the valid range [−90, +90].
     /// </summary>
     /// <returns><see langword="true"/> if the value is between −90 and +90 inclusive; otherwise, <see langword="false"/>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsValidFormat()
         => IsValidRange();
 
     /// <inheritdoc cref="IsValidFormat"/>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsValidRange()
         => Value >= MinValue && Value <= MaxValue;
 
@@ -54,7 +55,23 @@ public sealed partial class Latitude : IValidatable
     /// Clamps the latitude to the valid range [<see cref="MinValue"/>, <see cref="MaxValue"/>].
     /// </summary>
     /// <returns>A new <see cref="Latitude"/> whose value is within [−90, +90].</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Latitude Clamp()
-        => new(Math.Clamp(Value, MinValue, MaxValue));
+        => IsValidRange() ? this : new(Math.Clamp(Value, MinValue, MaxValue));
+
+    /// <summary>
+    /// Tries to create a new instance if <paramref name="value"/> satisfies <see cref="IsValidFormat"/>.
+    /// </summary>
+    /// <param name="value">The value to validate and wrap.</param>
+    /// <param name="result">
+    /// When this method returns, contains the created instance if the value is valid;
+    /// otherwise, <see langword="null"/>.
+    /// </param>
+    /// <returns><see langword="true"/> if the value passes <see cref="IsValidFormat"/>; otherwise, <see langword="false"/>.</returns>
+    public static bool TryCreate(decimal value, [NotNullWhen(true)] out Latitude? result)
+    {
+        Latitude candidate = new(value);
+        result = candidate.IsValidFormat() ? candidate : null;
+        return result is not null;
+    }
 }

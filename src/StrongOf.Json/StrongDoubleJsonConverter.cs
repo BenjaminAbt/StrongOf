@@ -1,6 +1,5 @@
 // Copyright © BEN ABT (https://benjamin-abt.com) - all rights reserved
 
-using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -26,20 +25,12 @@ public class StrongDoubleJsonConverter<TStrong> : JsonConverter<TStrong>
     /// </returns>
     public override TStrong? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
-        if (reader.TokenType == JsonTokenType.Number && reader.TryGetDouble(out double number))
+        if (reader.TokenType == JsonTokenType.Number)
         {
-            // Fast path for canonical JSON number tokens.
-            return StrongOf<double, TStrong>.From(number);
+            return TStrong.Create(reader.GetDouble());
         }
 
-        // Compatibility path for payloads that encode numbers as strings.
-        string? value = reader.GetString();
-        if (string.IsNullOrEmpty(value) is false && StrongDouble<TStrong>.TryParse(value, CultureInfo.InvariantCulture, out TStrong? strong))
-        {
-            return strong;
-        }
-
-        return null;
+        return JsonValue.ReadQuotedNumber<TStrong>(ref reader);
     }
 
     /// <summary>

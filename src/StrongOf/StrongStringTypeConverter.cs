@@ -21,4 +21,14 @@ public class StrongStringTypeConverter<TStrong> : TypeConverter
     /// <inheritdoc />
     public override object? ConvertFrom(ITypeDescriptorContext? context, CultureInfo? culture, object value)
         => value is string s ? StrongOf<string, TStrong>.From(s) : base.ConvertFrom(context, culture, value);
+
+    /// <inheritdoc />
+    public override bool CanConvertTo(ITypeDescriptorContext? context, Type? destinationType)
+        => destinationType == typeof(string) || base.CanConvertTo(context, destinationType);
+
+    /// <inheritdoc />
+    public override object? ConvertTo(ITypeDescriptorContext? context, CultureInfo? culture, object? value, Type destinationType)
+        => value is TStrong strong && destinationType == typeof(string)
+            ? strong.Value
+            : base.ConvertTo(context, culture, value, destinationType);
 }

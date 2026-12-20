@@ -2,6 +2,7 @@
 
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 
 namespace StrongOf.Domains.Networking;
@@ -16,7 +17,7 @@ namespace StrongOf.Domains.Networking;
 /// </remarks>
 /// <example>
 /// <code>
-/// var port = new Port(443);
+/// Port port = new(443);
 /// bool isWellKnown = port.IsWellKnownPort();
 /// </code>
 /// </example>
@@ -48,33 +49,33 @@ public sealed partial class Port : IValidatable
     /// <summary>
     /// Common HTTP port.
     /// </summary>
-    public static Port Http => new(80);
+    public static Port Http { get; } = new(80);
 
     /// <summary>
     /// Common HTTPS port.
     /// </summary>
-    public static Port Https => new(443);
+    public static Port Https { get; } = new(443);
 
     /// <summary>
     /// Common SSH port.
     /// </summary>
-    public static Port Ssh => new(22);
+    public static Port Ssh { get; } = new(22);
 
     /// <summary>
     /// Common FTP port.
     /// </summary>
-    public static Port Ftp => new(21);
+    public static Port Ftp { get; } = new(21);
 
     /// <summary>
     /// Validates whether the port number is within the valid range (0-65535).
     /// </summary>
     /// <returns><c>true</c> if the port is within valid range; otherwise, <c>false</c>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsValidFormat()
         => IsValidRange();
 
     /// <inheritdoc cref="IsValidFormat"/>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsValidRange()
         => Value >= MinValue && Value <= MaxValue;
 
@@ -84,11 +85,11 @@ public sealed partial class Port : IValidatable
     /// <returns><c>true</c> if the port is a well-known port; otherwise, <c>false</c>.</returns>
     /// <example>
     /// <code>
-    /// var port = new Port(80);
+    /// Port port = new(80);
     /// bool isWellKnown = port.IsWellKnownPort(); // true
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsWellKnownPort()
         => Value >= MinValue && Value <= WellKnownPortMax;
 
@@ -96,7 +97,7 @@ public sealed partial class Port : IValidatable
     /// Determines whether the port is a registered port (1024-49151).
     /// </summary>
     /// <returns><c>true</c> if the port is a registered port; otherwise, <c>false</c>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsRegisteredPort()
         => Value > WellKnownPortMax && Value <= RegisteredPortMax;
 
@@ -104,7 +105,23 @@ public sealed partial class Port : IValidatable
     /// Determines whether the port is a dynamic/private port (49152-65535).
     /// </summary>
     /// <returns><c>true</c> if the port is a dynamic port; otherwise, <c>false</c>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsDynamicPort()
         => Value > RegisteredPortMax && Value <= MaxValue;
+
+    /// <summary>
+    /// Tries to create a new instance if <paramref name="value"/> satisfies <see cref="IsValidFormat"/>.
+    /// </summary>
+    /// <param name="value">The value to validate and wrap.</param>
+    /// <param name="result">
+    /// When this method returns, contains the created instance if the value is valid;
+    /// otherwise, <see langword="null"/>.
+    /// </param>
+    /// <returns><see langword="true"/> if the value passes <see cref="IsValidFormat"/>; otherwise, <see langword="false"/>.</returns>
+    public static bool TryCreate(int value, [NotNullWhen(true)] out Port? result)
+    {
+        Port candidate = new(value);
+        result = candidate.IsValidFormat() ? candidate : null;
+        return result is not null;
+    }
 }

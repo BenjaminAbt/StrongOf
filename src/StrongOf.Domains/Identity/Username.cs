@@ -19,7 +19,7 @@ namespace StrongOf.Domains.Identity;
 /// </remarks>
 /// <example>
 /// <code>
-/// var username = new Username("john_doe123");
+/// Username username = new("john_doe123");
 /// bool isValid = username.IsValidFormat();
 /// </code>
 /// </example>
@@ -42,7 +42,7 @@ public sealed partial class Username : IValidatable
     /// Regular expression pattern for validating usernames.
     /// Allows alphanumeric characters, underscores, and hyphens.
     /// </summary>
-    [GeneratedRegex(@"^[a-zA-Z0-9_-]+$", RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 1000)]
+    [GeneratedRegex(@"\A[a-zA-Z0-9_-]+\z", RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 1000)]
     private static partial Regex UsernameRegex();
 
     /// <summary>
@@ -51,14 +51,14 @@ public sealed partial class Username : IValidatable
     /// <returns><c>true</c> if the username format is valid; otherwise, <c>false</c>.</returns>
     /// <example>
     /// <code>
-    /// var username = new Username("john_doe123");
+    /// Username username = new("john_doe123");
     /// bool isValid = username.IsValidFormat(); // true
     ///
-    /// var invalid = new Username("ab");
+    /// Username invalid = new("ab");
     /// bool isInvalid = invalid.IsValidFormat(); // false (too short)
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsValidFormat()
         => !string.IsNullOrWhiteSpace(Value) &&
            Value.Length >= MinLength &&
@@ -69,7 +69,7 @@ public sealed partial class Username : IValidatable
     /// Gets the username in lowercase format.
     /// </summary>
     /// <returns>The username in lowercase.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public string ToLowerCase()
         => Value.ToLowerInvariant();
     /// <summary>
@@ -81,7 +81,7 @@ public sealed partial class Username : IValidatable
     /// otherwise, <see langword="null"/>.
     /// </param>
     /// <returns><see langword="true"/> if the value is non-null and passes <see cref="IsValidFormat"/>; otherwise, <see langword="false"/>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool TryCreate(string? value, [NotNullWhen(true)] out Username? result)
     {
         if (value is not null)

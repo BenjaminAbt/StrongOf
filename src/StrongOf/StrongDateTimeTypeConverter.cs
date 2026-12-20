@@ -22,8 +22,32 @@ public class StrongDateTimeTypeConverter<TStrong> : TypeConverter
         => value switch
         {
             DateTime dt => StrongOf<DateTime, TStrong>.From(dt),
-            string s when DateTime.TryParse(s, culture, DateTimeStyles.RoundtripKind, out DateTime parsed)
+            string s when DateTime.TryParse(s, culture ?? CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out DateTime parsed)
                 => StrongOf<DateTime, TStrong>.From(parsed),
             _ => base.ConvertFrom(context, culture, value)
         };
+
+    /// <inheritdoc />
+    /// <remarks>Supports conversion to <see cref="DateTime"/> and to <see cref="string"/> (invariant culture when <c>culture</c> is <c>null</c>).</remarks>
+    public override bool CanConvertTo(ITypeDescriptorContext? context, Type? destinationType)
+        => destinationType == typeof(DateTime) || destinationType == typeof(string) || base.CanConvertTo(context, destinationType);
+
+    /// <inheritdoc />
+    public override object? ConvertTo(ITypeDescriptorContext? context, CultureInfo? culture, object? value, Type destinationType)
+    {
+        if (value is TStrong strong)
+        {
+            if (destinationType == typeof(DateTime))
+            {
+                return strong.Value;
+            }
+
+            if (destinationType == typeof(string))
+            {
+                return strong.Value.ToString("O", CultureInfo.InvariantCulture);
+            }
+        }
+
+        return base.ConvertTo(context, culture, value, destinationType);
+    }
 }

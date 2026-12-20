@@ -11,7 +11,7 @@
     <StrongOfGeneratorRoslynVersion>4.12.0</StrongOfGeneratorRoslynVersion>
   </PropertyGroup>
   <ItemGroup Label="Dependencies">
-    <!-- System.Text.Json is supplied by the target framework; no package reference is needed. -->
+    <!-- Runtime projects use System.Text.Json from the target framework. -->
     <!-- EF Core and ASP.NET Core packages follow the target framework's release line. -->
     <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="9.0.23" Condition="'$(TargetFramework)' == 'net9.0'" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="10.0.15" Condition="'$(TargetFramework)' == 'net10.0'" />
@@ -41,6 +41,10 @@
   <ItemGroup Label="Benchmarks">
     <!-- The 0.16 preview line provides RuntimeMoniker.Net11_0 for the .NET 11 benchmarks. -->
     <PackageVersion Include="BenchmarkDotNet" Version="0.16.0-preview.2" />
+  </ItemGroup>
+  <ItemGroup Label="Test and benchmark dependencies">
+    <!-- Pin the patched version pulled in transitively by coverlet.MTP and BenchmarkDotNet. -->
+    <PackageVersion Include="System.Text.Json" Version="10.0.16" Condition="'$(TargetFramework)' == 'net9.0'" />
   </ItemGroup>
   <ItemGroup Label="Tests">
     <PackageVersion Include="FluentValidation" Version="12.2.0" />

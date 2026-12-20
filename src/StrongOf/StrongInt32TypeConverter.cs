@@ -22,8 +22,32 @@ public class StrongInt32TypeConverter<TStrong> : TypeConverter
         => value switch
         {
             int i => StrongOf<int, TStrong>.From(i),
-            string s when int.TryParse(s, NumberStyles.Integer, CultureInfo.InvariantCulture, out int parsed)
+            string s when int.TryParse(s, NumberStyles.Integer, culture ?? CultureInfo.InvariantCulture, out int parsed)
                 => StrongOf<int, TStrong>.From(parsed),
             _ => base.ConvertFrom(context, culture, value)
         };
+
+    /// <inheritdoc />
+    /// <remarks>Supports conversion to <see cref="int"/> and to <see cref="string"/> (invariant culture when <c>culture</c> is <c>null</c>).</remarks>
+    public override bool CanConvertTo(ITypeDescriptorContext? context, Type? destinationType)
+        => destinationType == typeof(int) || destinationType == typeof(string) || base.CanConvertTo(context, destinationType);
+
+    /// <inheritdoc />
+    public override object? ConvertTo(ITypeDescriptorContext? context, CultureInfo? culture, object? value, Type destinationType)
+    {
+        if (value is TStrong strong)
+        {
+            if (destinationType == typeof(int))
+            {
+                return strong.Value;
+            }
+
+            if (destinationType == typeof(string))
+            {
+                return strong.Value.ToString(culture ?? CultureInfo.InvariantCulture);
+            }
+        }
+
+        return base.ConvertTo(context, culture, value, destinationType);
+    }
 }

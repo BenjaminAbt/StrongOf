@@ -4,6 +4,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
+using StrongOf.Domains.Internal;
 
 namespace StrongOf.Domains.People;
 
@@ -17,7 +18,7 @@ namespace StrongOf.Domains.People;
 /// </remarks>
 /// <example>
 /// <code>
-/// var firstName = new FirstName("John");
+/// FirstName firstName = new("John");
 /// string value = firstName.Value;
 /// </code>
 /// </example>
@@ -30,23 +31,9 @@ public sealed partial class FirstName : IValidatable
     /// Validates whether the first name has a valid format (non-empty and contains only letters, spaces, hyphens, or apostrophes).
     /// </summary>
     /// <returns><c>true</c> if the first name format is valid; otherwise, <c>false</c>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsValidFormat()
-    {
-        if (string.IsNullOrWhiteSpace(Value))
-        {
-            return false;
-        }
-
-        foreach (char c in Value)
-        {
-            if (!char.IsLetter(c) && c != ' ' && c != '-' && c != '\'')
-            {
-                return false;
-            }
-        }
-        return true;
-    }
+        => NameCharacters.IsValid(Value);
 
     /// <summary>
     /// Gets the first name with proper title case formatting.
@@ -54,20 +41,13 @@ public sealed partial class FirstName : IValidatable
     /// <returns>The first name formatted with title case.</returns>
     /// <example>
     /// <code>
-    /// var name = new FirstName("john");
+    /// FirstName name = new("john");
     /// string formatted = name.ToTitleCase(); // "John"
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public string ToTitleCase()
-    {
-        if (string.IsNullOrWhiteSpace(Value))
-        {
-            return Value;
-        }
-
-        return char.ToUpperInvariant(Value[0]) + Value[1..].ToLowerInvariant();
-    }
+        => NameCharacters.ToTitleCase(Value);
     /// <summary>
     /// Tries to create a new instance if <paramref name="value"/> satisfies the format constraint.
     /// </summary>
@@ -77,7 +57,7 @@ public sealed partial class FirstName : IValidatable
     /// otherwise, <see langword="null"/>.
     /// </param>
     /// <returns><see langword="true"/> if the value is non-null and passes <see cref="IsValidFormat"/>; otherwise, <see langword="false"/>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool TryCreate(string? value, [NotNullWhen(true)] out FirstName? result)
     {
         if (value is not null)

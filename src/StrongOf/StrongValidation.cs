@@ -1,5 +1,6 @@
 // Copyright © BEN ABT (https://benjamin-abt.com) - all rights reserved
 
+using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 
 namespace StrongOf;
@@ -44,10 +45,10 @@ public static class StrongValidation
     /// <returns><c>true</c> when validation succeeded and <paramref name="result"/> is set.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool TryCreate<TTarget, TStrong>(
-        TTarget? value,
+        [NotNullWhen(true)] TTarget? value,
         Func<TTarget, bool> predicate,
         Func<TTarget, TStrong> factory,
-        out TStrong? result)
+        [NotNullWhen(true)] out TStrong? result)
         where TStrong : class, IStrongOf
     {
         ArgumentNullException.ThrowIfNull(predicate);
@@ -60,7 +61,7 @@ public static class StrongValidation
         }
 
         result = factory(value);
-        return true;
+        return result is not null;
     }
 
     /// <summary>

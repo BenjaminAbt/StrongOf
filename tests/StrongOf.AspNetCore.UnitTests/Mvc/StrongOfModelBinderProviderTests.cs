@@ -13,7 +13,7 @@ namespace StrongOf.AspNetCore.UnitTests.Mvc;
 
 public class StrongOfModelBinderProviderTests
 {
-    private sealed class TestUserId(Guid value) : StrongGuid<TestUserId>(value), IStrongOf<Guid, TestUserId>
+    private class TestUserId(Guid value) : StrongGuid<TestUserId>(value), IStrongOf<Guid, TestUserId>
     {
         public static TestUserId Create(Guid value) => new(value);
     }
@@ -99,6 +99,7 @@ public class StrongOfModelBinderProviderTests
     public void OpenGenericTypeCannotBeRegistered()
     {
         MvcOptions options = new();
+        Assert.Throws<ArgumentException>(() => options.AddStrongOfModelBinderProvider(Array.Empty<Type>()));
         Assert.Throws<NotSupportedException>(() => options.AddStrongOfModelBinderProvider(typeof(StrongGuid<>)));
     }
 
@@ -113,6 +114,48 @@ public class StrongOfModelBinderProviderTests
         await new StrongStringBinder<TestEmail>().BindModelAsync(context);
         Assert.False(context.Result.IsModelSet);
         Assert.Equal(supplied, context.ModelState.ContainsKey("email"));
+    }
+
+    [Fact]
+    public async Task InvalidInputAddsAnErrorAndPreservesTheAttemptedValue()
+    {
+        IValueProvider values = Substitute.For<IValueProvider>();
+        values.GetValue("id").Returns(new ValueProviderResult("invalid-id"));
+        DefaultModelBindingContext context = new()
+        {
+            ModelName = "id",
+            ValueProvider = values,
+            ModelState = new(),
+            ModelMetadata = new EmptyModelMetadataProvider().GetMetadataForType(typeof(TestUserId)),
+        };
+
+        await new StrongGuidBinder<TestUserId>().BindModelAsync(context);
+
+        Assert.False(context.Result.IsModelSet);
+        Assert.False(context.ModelState.IsValid);
+        ModelStateEntry? entry = context.ModelState["id"];
+        Assert.NotNull(entry);
+        Assert.Equal("invalid-id", entry.AttemptedValue);
+        Assert.Contains("invalid-id", Assert.Single(entry.Errors).ErrorMessage, StringComparison.Ordinal);
+    }
+
+    private sealed class PartialAssembly : Assembly
+    {
+        public override Type[] GetTypes()
+            => throw new ReflectionTypeLoadException([typeof(TestUserId), null], [new TypeLoadException()]);
+    }
+
+    private sealed class MismatchedId(Guid value) : TestUserId(value);
+
+    [Fact]
+    public void AssemblyScanKeepsLoadableTypesAndIgnoresDuplicateRegistrations()
+    {
+        PartialAssembly assembly = new();
+        MvcOptions options = new();
+        options.AddStrongOfModelBinderProviderFromAssemblies(assembly, assembly);
+        StrongOfModelBinderProvider provider = Assert.IsType<StrongOfModelBinderProvider>(options.ModelBinderProviders[0]);
+        Assert.IsType<BinderTypeModelBinder>(provider.GetBinder(CreateContext(typeof(TestUserId))));
+        Assert.Throws<NotSupportedException>(() => options.AddStrongOfModelBinderProvider(typeof(MismatchedId)));
     }
 
     [Fact]

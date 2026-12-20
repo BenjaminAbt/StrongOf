@@ -17,7 +17,7 @@ namespace StrongOf.Domains.Postal;
 /// </remarks>
 /// <example>
 /// <code>
-/// var street = new Street("123 Main Street");
+/// Street street = new("123 Main Street");
 /// bool isValid = street.IsValidFormat();
 /// </code>
 /// </example>
@@ -30,7 +30,7 @@ public sealed partial class Street : IValidatable
     /// Validates whether the street address has a valid format (non-empty).
     /// </summary>
     /// <returns><c>true</c> if the street address format is valid; otherwise, <c>false</c>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsValidFormat()
         => !string.IsNullOrWhiteSpace(Value);
 
@@ -38,7 +38,7 @@ public sealed partial class Street : IValidatable
     /// Gets a normalized version of the street address (trimmed).
     /// </summary>
     /// <returns>The normalized street address.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public string GetNormalized()
         => Value.Trim();
     /// <summary>
@@ -50,7 +50,7 @@ public sealed partial class Street : IValidatable
     /// otherwise, <see langword="null"/>.
     /// </param>
     /// <returns><see langword="true"/> if the value is non-null and passes <see cref="IsValidFormat"/>; otherwise, <see langword="false"/>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool TryCreate(string? value, [NotNullWhen(true)] out Street? result)
     {
         if (value is not null)

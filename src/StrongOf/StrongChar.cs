@@ -34,14 +34,14 @@ namespace StrongOf;
 /// }
 ///
 /// // Create instances
-/// var grade = new GradeLevel('A');         // Fastest
-/// var grade = GradeLevel.From('A');        // For generic scenarios
+/// GradeLevel grade = new('A');         // Fastest
+/// GradeLevel grade = GradeLevel.From('A');        // For generic scenarios
 /// </code>
 /// </example>
 /// <param name="Value">The underlying <see cref="char"/> value.</param>
 public abstract partial class StrongChar<TStrong>(char Value)
         : StrongOf<char, TStrong>(Value), IComparable, IComparable<TStrong>, IEquatable<TStrong>, IStrongChar,
-          IParsable<TStrong>, ISpanParsable<TStrong>, IFormattable
+          IParsable<TStrong>, ISpanParsable<TStrong>, IFormattable, ISpanFormattable
     where TStrong : StrongChar<TStrong>, IStrongOf<char, TStrong>
 {
     /// <summary>
@@ -50,11 +50,11 @@ public abstract partial class StrongChar<TStrong>(char Value)
     /// <returns>The underlying <see cref="char"/> value.</returns>
     /// <example>
     /// <code>
-    /// var grade = new GradeLevel('A');
+    /// GradeLevel grade = new('A');
     /// char rawValue = grade.AsChar(); // 'A'
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public char AsChar() => Value;
 
     /// <summary>
@@ -72,7 +72,7 @@ public abstract partial class StrongChar<TStrong>(char Value)
     /// </code>
     /// </example>
     [return: NotNullIfNotNull(nameof(value))]
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static TStrong? FromNullable(char? value)
     {
         if (value.HasValue)
@@ -96,7 +96,7 @@ public abstract partial class StrongChar<TStrong>(char Value)
     /// <exception cref="ArgumentException">
     /// <paramref name="other"/> is not of type <typeparamref name="TStrong"/>.
     /// </exception>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public int CompareTo(object? other)
     {
         if (other is null)
@@ -121,7 +121,7 @@ public abstract partial class StrongChar<TStrong>(char Value)
     /// zero if they are equal;
     /// a positive value if this instance follows <paramref name="other"/>.
     /// </returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public int CompareTo(TStrong? other)
     {
         if (other is null)
@@ -141,12 +141,12 @@ public abstract partial class StrongChar<TStrong>(char Value)
     /// </returns>
     /// <example>
     /// <code>
-    /// var grade1 = new GradeLevel('A');
-    /// var grade2 = new GradeLevel('A');
+    /// GradeLevel grade1 = new('A');
+    /// GradeLevel grade2 = new('A');
     /// bool areEqual = grade1.Equals(grade2); // true
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool Equals(TStrong? other)
     {
         if (other is null)
@@ -164,7 +164,7 @@ public abstract partial class StrongChar<TStrong>(char Value)
     /// <returns>
     /// <c>true</c> if the specified object is equal to the current instance; otherwise, <c>false</c>.
     /// </returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public override bool Equals(object? obj)
         => obj is TStrong other && Equals(other);
 
@@ -172,7 +172,7 @@ public abstract partial class StrongChar<TStrong>(char Value)
     /// Returns a hash code for this instance.
     /// </summary>
     /// <returns>A hash code for this instance.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public override int GetHashCode()
         => Value.GetHashCode();
 
@@ -193,7 +193,7 @@ public abstract partial class StrongChar<TStrong>(char Value)
     /// }
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool TryParse(string content, [NotNullWhen(true)] out TStrong? strong)
     {
         if (char.TryParse(content, out char value))
@@ -217,7 +217,7 @@ public abstract partial class StrongChar<TStrong>(char Value)
     /// <returns>A new instance of <typeparamref name="TStrong"/>.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="s"/> is <c>null</c>.</exception>
     /// <exception cref="FormatException"><paramref name="s"/> does not contain exactly one character.</exception>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static TStrong Parse(string s, IFormatProvider? provider)
     {
         ArgumentNullException.ThrowIfNull(s);
@@ -231,7 +231,7 @@ public abstract partial class StrongChar<TStrong>(char Value)
     /// <param name="provider">An optional format provider (unused for <see cref="char"/> parsing).</param>
     /// <param name="result">When this method returns, contains the parsed strong type if successful; otherwise, <c>null</c>.</param>
     /// <returns><c>true</c> if parsing succeeded; otherwise, <c>false</c>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool TryParse([NotNullWhen(true)] string? s, IFormatProvider? provider, [MaybeNullWhen(false)] out TStrong result)
     {
         if (s is not null && char.TryParse(s, out char value))
@@ -254,7 +254,7 @@ public abstract partial class StrongChar<TStrong>(char Value)
     /// <param name="provider">An optional format provider (unused for <see cref="char"/> parsing).</param>
     /// <returns>A new instance of <typeparamref name="TStrong"/>.</returns>
     /// <exception cref="FormatException">The span does not contain exactly one character.</exception>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static TStrong Parse(ReadOnlySpan<char> s, IFormatProvider? provider)
     {
         if (s.Length != 1)
@@ -272,7 +272,7 @@ public abstract partial class StrongChar<TStrong>(char Value)
     /// <param name="provider">An optional format provider (unused for <see cref="char"/> parsing).</param>
     /// <param name="result">When this method returns, contains the parsed strong type if successful; otherwise, <c>null</c>.</param>
     /// <returns><c>true</c> if the span contains exactly one character; otherwise, <c>false</c>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool TryParse(ReadOnlySpan<char> s, IFormatProvider? provider, [MaybeNullWhen(false)] out TStrong result)
     {
         if (s.Length == 1)
@@ -293,7 +293,31 @@ public abstract partial class StrongChar<TStrong>(char Value)
     /// <param name="format">A standard or custom format string (ignored for <see cref="char"/>).</param>
     /// <param name="formatProvider">An object that provides culture-specific formatting information.</param>
     /// <returns>The string representation of the underlying <see cref="char"/> value.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public string ToString(string? format, IFormatProvider? formatProvider)
         => Value.ToString(formatProvider);
+
+    // ISpanFormattable
+
+    /// <summary>
+    /// Tries to write the underlying character into the provided span of characters.
+    /// </summary>
+    /// <param name="destination">The span in which to write the character.</param>
+    /// <param name="charsWritten">When this method returns, contains <c>1</c> if the character was written; otherwise, <c>0</c>.</param>
+    /// <param name="format">Ignored; characters have no format specifiers.</param>
+    /// <param name="provider">Ignored; characters are culture-independent.</param>
+    /// <returns><c>true</c> if <paramref name="destination"/> could hold the character; otherwise, <c>false</c>.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public bool TryFormat(Span<char> destination, out int charsWritten, ReadOnlySpan<char> format, IFormatProvider? provider)
+    {
+        if (destination.IsEmpty)
+        {
+            charsWritten = 0;
+            return false;
+        }
+
+        destination[0] = Value;
+        charsWritten = 1;
+        return true;
+    }
 }

@@ -16,7 +16,7 @@ namespace StrongOf.Domains.Identity;
 /// </remarks>
 /// <example>
 /// <code>
-/// var correlationId = CorrelationId.New();
+/// CorrelationId correlationId = CorrelationId.New();
 /// logger.LogInformation("Processing request {CorrelationId}", correlationId);
 /// </code>
 /// </example>
@@ -29,7 +29,7 @@ public sealed partial class CorrelationId
     /// Determines whether the correlation ID has a non-empty value.
     /// </summary>
     /// <returns><see langword="true"/> if the underlying GUID is not <see cref="Guid.Empty"/>; otherwise, <see langword="false"/>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool HasValue()
         => Value != Guid.Empty;
 }

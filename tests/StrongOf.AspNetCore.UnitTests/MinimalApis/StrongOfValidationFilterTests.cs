@@ -1,6 +1,11 @@
 // Copyright © BEN ABT (https://benjamin-abt.com) - all rights reserved
 
+using System.Reflection.Emit;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.AspNetCore.Routing.Patterns;
 using NSubstitute;
 using StrongOf.AspNetCore.MinimalApis;
 using Xunit;
@@ -21,6 +26,31 @@ public class StrongOfValidationFilterTests
         public static InvalidEmail Create(string value) => new(value);
 
         public bool IsValidFormat() => false;
+    }
+
+    [Theory]
+    [InlineData(null, nameof(InvalidEmail))]
+    [InlineData("email", "email")]
+    public async Task FactoryUsesParameterNameWithTypeNameFallback(string? name, string expectedKey)
+    {
+        RouteEndpointBuilder endpoint = new(null, RoutePatternFactory.Parse("/"), 0);
+        IEndpointConventionBuilder convention = Substitute.For<IEndpointConventionBuilder>();
+        convention.When(c => c.Add(Arg.Any<Action<EndpointBuilder>>()))
+            .Do(call => call.Arg<Action<EndpointBuilder>>()(endpoint));
+        new RouteHandlerBuilder([convention]).WithStrongOfValidation();
+
+        DynamicMethod method = new("Validate", typeof(void), [typeof(InvalidEmail)]);
+        method.DefineParameter(1, System.Reflection.ParameterAttributes.None, name);
+        EndpointFilterFactoryContext factory = new()
+        {
+            MethodInfo = method,
+            ApplicationServices = Substitute.For<IServiceProvider>(),
+        };
+        EndpointFilterDelegate next = Substitute.For<EndpointFilterDelegate>();
+        EndpointFilterDelegate filter = Assert.Single(endpoint.FilterFactories)(factory, next);
+        EndpointFilterInvocationContext context = EndpointFilterInvocationContext.Create(new DefaultHttpContext(), new InvalidEmail("invalid"));
+        ValidationProblem problem = Assert.IsType<ValidationProblem>(await filter(context));
+        Assert.Equal(expectedKey, Assert.Single(problem.ProblemDetails.Errors).Key);
     }
 
     [Fact]

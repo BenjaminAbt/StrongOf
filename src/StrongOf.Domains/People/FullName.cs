@@ -17,7 +17,7 @@ namespace StrongOf.Domains.People;
 /// </remarks>
 /// <example>
 /// <code>
-/// var fullName = new FullName("John Smith");
+/// FullName fullName = new("John Smith");
 /// string value = fullName.Value;
 /// </code>
 /// </example>
@@ -38,43 +38,48 @@ public sealed partial class FullName : IValidatable
     /// </remarks>
     /// <example>
     /// <code>
-    /// var firstName = new FirstName("John");
-    /// var lastName = new LastName("Smith");
-    /// var fullName = FullName.FromNames(firstName, lastName); // "John Smith"
+    /// FirstName firstName = new("John");
+    /// LastName lastName = new("Smith");
+    /// FullName fullName = FullName.FromNames(firstName, lastName); // "John Smith"
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static FullName FromNames(FirstName firstName, LastName lastName)
         => new($"{firstName.Value} {lastName.Value}");
 
     /// <summary>
-    /// Validates whether the full name has a valid format (non-empty and contains at least one space).
+    /// Checks for at least two space-separated parts, ignoring surrounding whitespace.
     /// </summary>
     /// <returns><c>true</c> if the full name format is valid; otherwise, <c>false</c>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsValidFormat()
-        => !string.IsNullOrWhiteSpace(Value) && Value.Contains(' ', StringComparison.Ordinal);
+        => HasMultipleParts(Value);
+
+    private static bool HasMultipleParts(string value)
+        => value.AsSpan().Trim().Contains(' ');
 
     /// <summary>
     /// Gets the first part of the full name (typically the first name).
     /// </summary>
-    /// <returns>The first part before the first space, or the entire value if no space found.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    /// <returns>The first space-separated part, ignoring surrounding whitespace.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public string GetFirstPart()
     {
-        int spaceIndex = Value.IndexOf(' ', StringComparison.Ordinal);
-        return spaceIndex >= 0 ? Value[..spaceIndex] : Value;
+        ReadOnlySpan<char> name = Value.AsSpan().Trim();
+        int spaceIndex = name.IndexOf(' ');
+        return spaceIndex >= 0 ? name[..spaceIndex].ToString() : Value.Trim();
     }
 
     /// <summary>
     /// Gets the last part of the full name (typically the last name).
     /// </summary>
-    /// <returns>The part after the last space, or the entire value if no space found.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    /// <returns>The last space-separated part, ignoring surrounding whitespace.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public string GetLastPart()
     {
-        int spaceIndex = Value.LastIndexOf(" ", StringComparison.Ordinal);
-        return spaceIndex >= 0 ? Value[(spaceIndex + 1)..] : Value;
+        ReadOnlySpan<char> name = Value.AsSpan().Trim();
+        int spaceIndex = name.LastIndexOf(' ');
+        return spaceIndex >= 0 ? name[(spaceIndex + 1)..].ToString() : Value.Trim();
     }
 
     /// <summary>
@@ -83,27 +88,44 @@ public sealed partial class FullName : IValidatable
     /// <returns>The initials (first letter of each word).</returns>
     /// <example>
     /// <code>
-    /// var fullName = new FullName("John Michael Smith");
+    /// FullName fullName = new("John Michael Smith");
     /// string initials = fullName.GetInitials(); // "JMS"
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
     public string GetInitials()
     {
-        if (string.IsNullOrWhiteSpace(Value))
+        ReadOnlySpan<char> name = Value.AsSpan().Trim();
+        if (name.IsEmpty)
         {
             return string.Empty;
         }
 
-        string[] parts = Value.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        // Pre-size the output to parts.Length to avoid growth reallocations while collecting initials.
-        char[] initials = new char[parts.Length];
-        for (int i = 0; i < parts.Length; i++)
+        // Count word starts so only the final string needs to be allocated.
+        int count = 1;
+        for (int i = 1; i < name.Length; i++)
         {
-            initials[i] = char.ToUpperInvariant(parts[i][0]);
+            if (name[i - 1] == ' ' && name[i] != ' ')
+            {
+                count++;
+            }
         }
-        return new string(initials);
+
+        return string.Create(count, name, WriteInitials);
+
+        static void WriteInitials(Span<char> initials, ReadOnlySpan<char> source)
+        {
+            initials[0] = char.ToUpperInvariant(source[0]);
+            int index = 1;
+            for (int i = 1; i < source.Length; i++)
+            {
+                if (source[i - 1] == ' ' && source[i] != ' ')
+                {
+                    initials[index++] = char.ToUpperInvariant(source[i]);
+                }
+            }
+        }
     }
+
     /// <summary>
     /// Tries to create a new instance if <paramref name="value"/> satisfies the format constraint.
     /// </summary>
@@ -113,19 +135,10 @@ public sealed partial class FullName : IValidatable
     /// otherwise, <see langword="null"/>.
     /// </param>
     /// <returns><see langword="true"/> if the value is non-null and passes <see cref="IsValidFormat"/>; otherwise, <see langword="false"/>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool TryCreate(string? value, [NotNullWhen(true)] out FullName? result)
     {
-        if (value is not null)
-        {
-            FullName candidate = new(value);
-            if (candidate.IsValidFormat())
-            {
-                result = candidate;
-                return true;
-            }
-        }
-        result = null;
-        return false;
+        result = value is not null && HasMultipleParts(value) ? new(value) : null;
+        return result is not null;
     }
 }

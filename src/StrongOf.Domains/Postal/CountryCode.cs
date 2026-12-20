@@ -17,14 +17,14 @@ namespace StrongOf.Domains.Postal;
 /// </remarks>
 /// <example>
 /// <code>
-/// var country = new CountryCode("US");
+/// CountryCode country = new("US");
 /// bool isValid = country.IsValidFormat();
 /// </code>
 /// </example>
 [DebuggerDisplay("{Value}")]
 [TypeConverter(typeof(StrongStringTypeConverter<CountryCode>))]
 [StrongString]
-public sealed partial class CountryCode : IValidatable
+public sealed partial class CountryCode : IValidatable, IEquatable<CountryCode>
 {
     /// <summary>
     /// The required length for a valid ISO 3166-1 alpha-2 country code.
@@ -37,14 +37,14 @@ public sealed partial class CountryCode : IValidatable
     /// <returns><c>true</c> if the country code format is valid; otherwise, <c>false</c>.</returns>
     /// <example>
     /// <code>
-    /// var country = new CountryCode("US");
+    /// CountryCode country = new("US");
     /// bool isValid = country.IsValidFormat(); // true
     ///
-    /// var invalid = new CountryCode("USA");
+    /// CountryCode invalid = new("USA");
     /// bool isInvalid = invalid.IsValidFormat(); // false (wrong length)
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsValidFormat()
     {
         if (string.IsNullOrWhiteSpace(Value) || Value.Length != RequiredLength)
@@ -52,14 +52,14 @@ public sealed partial class CountryCode : IValidatable
             return false;
         }
 
-        return char.IsLetter(Value[0]) && char.IsLetter(Value[1]);
+        return char.IsAsciiLetter(Value[0]) && char.IsAsciiLetter(Value[1]);
     }
 
     /// <summary>
     /// Gets the country code in uppercase format.
     /// </summary>
     /// <returns>The country code in uppercase.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public string ToUpperCase()
         => Value.ToUpperInvariant();
 
@@ -69,20 +69,45 @@ public sealed partial class CountryCode : IValidatable
     /// <param name="other">The value to compare with this instance.</param>
     /// <returns><see langword="true"/> if the values are equal; otherwise, <see langword="false"/>.</returns>
     /// <remarks>Comparison is case-insensitive because CountryCode is defined as case-insensitive by its specification.</remarks>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
-    public new bool Equals(CountryCode? other)
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public override bool Equals(CountryCode? other)
         => other is not null && string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
 
     /// <inheritdoc />
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    protected override int CompareValue(string other)
+        => string.Compare(Value, other, StringComparison.OrdinalIgnoreCase);
+
+    /// <inheritdoc />
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public override bool Equals(object? obj)
         => obj is CountryCode other && Equals(other);
 
     /// <inheritdoc />
     /// <remarks>Hash code is case-insensitive to match <see cref="Equals(CountryCode?)"/>.</remarks>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public override int GetHashCode()
         => Value.GetHashCode(StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Determines whether two instances are equal using the same case-insensitive rules as <see cref="Equals(CountryCode?)"/>.
+    /// </summary>
+    /// <param name="left">The first instance to compare.</param>
+    /// <param name="right">The second instance to compare.</param>
+    /// <returns><see langword="true"/> if both are <see langword="null"/> or represent the same value; otherwise, <see langword="false"/>.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool operator ==(CountryCode? left, CountryCode? right)
+        => left is null ? right is null : left.Equals(right);
+
+    /// <summary>
+    /// Determines whether two instances are not equal using the same case-insensitive rules as <see cref="Equals(CountryCode?)"/>.
+    /// </summary>
+    /// <param name="left">The first instance to compare.</param>
+    /// <param name="right">The second instance to compare.</param>
+    /// <returns><see langword="true"/> if the instances represent different values; otherwise, <see langword="false"/>.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool operator !=(CountryCode? left, CountryCode? right)
+        => !(left == right);
+
     /// <summary>
     /// Tries to create a new instance if <paramref name="value"/> satisfies the format constraint.
     /// </summary>
@@ -92,7 +117,7 @@ public sealed partial class CountryCode : IValidatable
     /// otherwise, <see langword="null"/>.
     /// </param>
     /// <returns><see langword="true"/> if the value is non-null and passes <see cref="IsValidFormat"/>; otherwise, <see langword="false"/>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool TryCreate(string? value, [NotNullWhen(true)] out CountryCode? result)
     {
         if (value is not null)

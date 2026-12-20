@@ -16,7 +16,7 @@ namespace StrongOf.Domains.Commerce;
 /// </remarks>
 /// <example>
 /// <code>
-/// var quantity = new Quantity(5);
+/// Quantity quantity = new(5);
 /// bool isAvailable = quantity.Value > 0;
 /// </code>
 /// </example>
@@ -28,13 +28,13 @@ public sealed partial class Quantity
     /// <summary>
     /// Gets a <see cref="Quantity"/> representing zero.
     /// </summary>
-    public static Quantity Zero => new(0);
+    public static Quantity Zero { get; } = new(0);
 
     /// <summary>
     /// Determines whether this quantity is greater than zero.
     /// </summary>
     /// <returns><see langword="true"/> if the value is greater than 0; otherwise, <see langword="false"/>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsPositive()
         => Value > 0;
 
@@ -42,7 +42,7 @@ public sealed partial class Quantity
     /// Determines whether this quantity is zero.
     /// </summary>
     /// <returns><see langword="true"/> if the value equals 0; otherwise, <see langword="false"/>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsZero()
         => Value == 0;
 }

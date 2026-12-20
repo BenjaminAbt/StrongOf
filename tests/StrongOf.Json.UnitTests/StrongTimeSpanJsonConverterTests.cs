@@ -40,6 +40,43 @@ public class StrongTimeSpanJsonConverterTests
     }
 
     [Fact]
+    public void Read_HandlesEscapesAcrossSegments()
+    {
+        Utf8JsonReader reader = SegmentedJson.CreateReader("\"02\\u00", "3A03:04\"");
+        Assert.True(reader.Read());
+        Assert.Equal(new TimeSpan(2, 3, 4), _converter.Read(ref reader, typeof(TestTimeSpanOf), _options)?.Value);
+    }
+
+    [Fact]
+    public void Read_AcceptsLongEscapedInputs()
+    {
+        _options.Converters.Add(_converter);
+        const string Json = "\"\\u0030\\u0032\\u003A\\u0030\\u0033\\u003A\\u0030\\u0034\"";
+        Assert.Equal(new TimeSpan(2, 3, 4), JsonSerializer.Deserialize<TestTimeSpanOf>(Json, _options)?.Value);
+    }
+
+    [Fact]
+    public void Read_NullToken_ReturnsNull()
+    {
+        Utf8JsonReader reader = new("null"u8);
+        Assert.True(reader.Read());
+        Assert.Null(_converter.Read(ref reader, typeof(TestTimeSpanOf), _options));
+    }
+
+    [Theory]
+    [InlineData(long.MinValue)]
+    [InlineData(long.MaxValue)]
+    [InlineData(-1)]
+    public void RoundTrip_PreservesTicks(long ticks)
+    {
+        _options.Converters.Add(_converter);
+        TestTimeSpanOf original = new(TimeSpan.FromTicks(ticks));
+        string json = JsonSerializer.Serialize(original, _options);
+        Assert.Equal(JsonSerializer.Serialize(original.Value), json);
+        Assert.Equal(original, JsonSerializer.Deserialize<TestTimeSpanOf>(json, _options));
+    }
+
+    [Fact]
     public void Write_ValidStrongTimeSpan_WritesJson()
     {
         // Arrange

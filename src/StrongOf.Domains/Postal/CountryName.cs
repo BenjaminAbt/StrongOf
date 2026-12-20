@@ -39,7 +39,7 @@ public sealed partial class CountryName : IValidatable
     /// </summary>
     public const int MaxLength = 56;
 
-    [GeneratedRegex(@"^[\p{L}][\p{L} '\-]{1,55}$", RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 1000)]
+    [GeneratedRegex(@"\A\p{L}[\p{L} '-]{1,55}\z", RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 1000)]
     private static partial Regex CountryNameRegex();
 
     /// <summary>
@@ -49,7 +49,7 @@ public sealed partial class CountryName : IValidatable
     /// <see langword="true"/> if the value is non-empty, within length bounds, and matches the
     /// allowed character pattern; otherwise, <see langword="false"/>.
     /// </returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsValidFormat()
         => !string.IsNullOrWhiteSpace(Value) && Value.Length >= MinLength && Value.Length <= MaxLength && CountryNameRegex().IsMatch(Value);
 
@@ -57,7 +57,7 @@ public sealed partial class CountryName : IValidatable
     /// Returns the country name in uppercase.
     /// </summary>
     /// <returns>The country name converted to uppercase using the invariant culture.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public string ToUpperCase()
         => Value.ToUpperInvariant();
     /// <summary>
@@ -69,7 +69,7 @@ public sealed partial class CountryName : IValidatable
     /// otherwise, <see langword="null"/>.
     /// </param>
     /// <returns><see langword="true"/> if the value is non-null and passes <see cref="IsValidFormat"/>; otherwise, <see langword="false"/>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool TryCreate(string? value, [NotNullWhen(true)] out CountryName? result)
     {
         if (value is not null)

@@ -9,6 +9,23 @@ namespace StrongOf.Domains.UnitTests;
 /// </summary>
 public class IpAddressTests
 {
+    [Theory]
+    [InlineData("256.0.0.1")]
+    [InlineData("1.2.3.4.5")]
+    [InlineData("1..2.3")]
+    [InlineData("1.2.3.0000")]
+    [InlineData("1.2.3.4\0")]
+    [InlineData("a:b")]
+    public void InvalidAddressIsRejectedConsistently(string input)
+    {
+        IpAddress address = new(input);
+        Assert.False(IpAddress.TryCreate(input, out _));
+        Assert.False(address.IsIPv4());
+        Assert.False(address.IsIPv6());
+        Assert.False(address.IsValidFormat());
+        Assert.Null(address.ToIPAddress());
+    }
+
     [Fact]
     public void Constructor_WithValidValue_SetsValue()
     {
