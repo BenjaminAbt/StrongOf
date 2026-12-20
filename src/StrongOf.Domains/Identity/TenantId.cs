@@ -16,8 +16,8 @@ namespace StrongOf.Domains.Identity;
 /// </remarks>
 /// <example>
 /// <code>
-/// var tenantId = new TenantId(Guid.Parse("..."));
-/// var orders = await orderRepo.GetForTenantAsync(tenantId);
+/// TenantId tenantId = new(Guid.Parse("..."));
+/// IReadOnlyList&lt;Order&gt; orders = await orderRepo.GetForTenantAsync(tenantId);
 /// </code>
 /// </example>
 [DebuggerDisplay("{Value}")]
@@ -29,7 +29,7 @@ public sealed partial class TenantId
     /// Determines whether the tenant ID has a non-empty value.
     /// </summary>
     /// <returns><see langword="true"/> if the underlying GUID is not <see cref="Guid.Empty"/>; otherwise, <see langword="false"/>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool HasValue()
         => Value != Guid.Empty;
 }

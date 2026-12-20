@@ -1,5 +1,8 @@
 ﻿// Copyright © BEN ABT (https://benjamin-abt.com) - all rights reserved
 
+using System.Diagnostics.CodeAnalysis;
+using System.Runtime.CompilerServices;
+
 namespace StrongOf;
 
 /// <summary>
@@ -13,8 +16,8 @@ public static class Strong
     /// <typeparam name="TStrong">The type of the strong object.</typeparam>
     /// <param name="strong">The strong object to check.</param>
     /// <returns>true if the strong object is null; otherwise, false.</returns>
-    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    public static bool IsNull<TStrong>(TStrong? strong)
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool IsNull<TStrong>([NotNullWhen(false)] TStrong? strong)
         where TStrong : IStrongOf
     {
         return strong is null;
@@ -26,8 +29,8 @@ public static class Strong
     /// <typeparam name="TStrong">The type of the strong object.</typeparam>
     /// <param name="strong">The strong object to check.</param>
     /// <returns>true if the strong object is not null; otherwise, false.</returns>
-    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    public static bool IsNotNull<TStrong>(TStrong? strong)
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool IsNotNull<TStrong>([NotNullWhen(true)] TStrong? strong)
         where TStrong : IStrongOf
     {
         return strong is not null;
@@ -41,8 +44,8 @@ public static class Strong
     /// <returns>
     /// <c>true</c> if the <paramref name="strong"/> instance is <c>null</c> or empty; otherwise, <c>false</c>.
     /// </returns>
-    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    public static bool IsNullOrEmpty<TStrong>(TStrong? strong)
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool IsNullOrEmpty<TStrong>([NotNullWhen(false)] TStrong? strong)
         where TStrong : StrongString<TStrong>, IStrongOf<string, TStrong>
     {
         return strong?.IsEmpty() is not false;
@@ -56,8 +59,8 @@ public static class Strong
     /// <returns>
     /// <c>true</c> if the <paramref name="strong"/> instance is not <c>null</c> and is not empty; otherwise, <c>false</c>.
     /// </returns>
-    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    public static bool HasValue<TStrong>(TStrong? strong)
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool HasValue<TStrong>([NotNullWhen(true)] TStrong? strong)
         where TStrong : StrongString<TStrong>, IStrongOf<string, TStrong>
     {
         return IsNotNullOrEmpty(strong);
@@ -71,8 +74,8 @@ public static class Strong
     /// <returns>
     /// <c>true</c> if the <paramref name="strong"/> instance is not <c>null</c> and not empty; otherwise, <c>false</c>.
     /// </returns>
-    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    public static bool IsNotNullOrEmpty<TStrong>(TStrong? strong)
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool IsNotNullOrEmpty<TStrong>([NotNullWhen(true)] TStrong? strong)
         where TStrong : StrongString<TStrong>, IStrongOf<string, TStrong>
     {
         return strong?.IsEmpty() is false;
@@ -94,8 +97,8 @@ public static class Strong
     /// (compares with <see cref="Guid.Empty"/>), numerics (compares with <c>0</c>),
     /// <see cref="DateTime"/> (compares with <see cref="DateTime.MinValue"/>) and so on.
     /// </remarks>
-    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    public static bool IsDefault<TStrong, TTarget>(TStrong? strong)
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool IsDefault<TStrong, TTarget>([NotNullWhen(false)] TStrong? strong)
         where TStrong : StrongOf<TTarget, TStrong>, IStrongOf<TTarget, TStrong>
     {
         if (strong is null)
@@ -114,8 +117,8 @@ public static class Strong
     /// <typeparam name="TTarget">The underlying primitive type.</typeparam>
     /// <param name="strong">The strong type instance to inspect.</param>
     /// <returns><c>true</c> if non-null and not the default underlying value.</returns>
-    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    public static bool HasNonDefaultValue<TStrong, TTarget>(TStrong? strong)
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool HasNonDefaultValue<TStrong, TTarget>([NotNullWhen(true)] TStrong? strong)
         where TStrong : StrongOf<TTarget, TStrong>, IStrongOf<TTarget, TStrong>
         => !IsDefault<TStrong, TTarget>(strong);
 }

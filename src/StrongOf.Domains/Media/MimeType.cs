@@ -28,16 +28,16 @@ namespace StrongOf.Domains.Media;
 [DebuggerDisplay("{Value}")]
 [TypeConverter(typeof(StrongStringTypeConverter<MimeType>))]
 [StrongString]
-public sealed partial class MimeType : IValidatable
+public sealed partial class MimeType : IValidatable, IEquatable<MimeType>
 {
-    [GeneratedRegex(@"^[A-Za-z0-9!#$&^_.+-]+\/[A-Za-z0-9!#$&^_.+-]+$", RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 1000)]
+    [GeneratedRegex(@"\A[A-Za-z0-9!#$&^_.+-]+/[A-Za-z0-9!#$&^_.+-]+\z", RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 1000)]
     private static partial Regex MimeTypeRegex();
 
     /// <summary>
     /// Determines whether the MIME type has a valid format.
     /// </summary>
     /// <returns><see langword="true"/> if the value matches the MIME type pattern (type/subtype); otherwise, <see langword="false"/>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsValidFormat()
         => !string.IsNullOrWhiteSpace(Value) && MimeTypeRegex().IsMatch(Value);
 
@@ -45,7 +45,7 @@ public sealed partial class MimeType : IValidatable
     /// Gets the type part of the MIME type.
     /// </summary>
     /// <returns>The substring before the first <c>/</c>, or an empty string if there is no slash.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public string GetTypePart()
     {
         int slashIndex = Value.IndexOf('/');
@@ -56,7 +56,7 @@ public sealed partial class MimeType : IValidatable
     /// Gets the subtype part of the MIME type.
     /// </summary>
     /// <returns>The substring after the first <c>/</c>, or an empty string if there is no slash.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public string GetSubtypePart()
     {
         int slashIndex = Value.IndexOf('/');
@@ -69,20 +69,45 @@ public sealed partial class MimeType : IValidatable
     /// <param name="other">The value to compare with this instance.</param>
     /// <returns><see langword="true"/> if the values are equal; otherwise, <see langword="false"/>.</returns>
     /// <remarks>Comparison is case-insensitive because MimeType is defined as case-insensitive by its specification.</remarks>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
-    public new bool Equals(MimeType? other)
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public override bool Equals(MimeType? other)
         => other is not null && string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
 
     /// <inheritdoc />
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    protected override int CompareValue(string other)
+        => string.Compare(Value, other, StringComparison.OrdinalIgnoreCase);
+
+    /// <inheritdoc />
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public override bool Equals(object? obj)
         => obj is MimeType other && Equals(other);
 
     /// <inheritdoc />
     /// <remarks>Hash code is case-insensitive to match <see cref="Equals(MimeType?)"/>.</remarks>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public override int GetHashCode()
         => Value.GetHashCode(StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Determines whether two instances are equal using the same case-insensitive rules as <see cref="Equals(MimeType?)"/>.
+    /// </summary>
+    /// <param name="left">The first instance to compare.</param>
+    /// <param name="right">The second instance to compare.</param>
+    /// <returns><see langword="true"/> if both are <see langword="null"/> or represent the same value; otherwise, <see langword="false"/>.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool operator ==(MimeType? left, MimeType? right)
+        => left is null ? right is null : left.Equals(right);
+
+    /// <summary>
+    /// Determines whether two instances are not equal using the same case-insensitive rules as <see cref="Equals(MimeType?)"/>.
+    /// </summary>
+    /// <param name="left">The first instance to compare.</param>
+    /// <param name="right">The second instance to compare.</param>
+    /// <returns><see langword="true"/> if the instances represent different values; otherwise, <see langword="false"/>.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool operator !=(MimeType? left, MimeType? right)
+        => !(left == right);
+
     /// <summary>
     /// Tries to create a new instance if <paramref name="value"/> satisfies the format constraint.
     /// </summary>
@@ -92,7 +117,7 @@ public sealed partial class MimeType : IValidatable
     /// otherwise, <see langword="null"/>.
     /// </param>
     /// <returns><see langword="true"/> if the value is non-null and passes <see cref="IsValidFormat"/>; otherwise, <see langword="false"/>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool TryCreate(string? value, [NotNullWhen(true)] out MimeType? result)
     {
         if (value is not null)

@@ -46,48 +46,52 @@ packages do not inherit the core package's compatibility guarantee. For JSON, us
 ## Quick Start
 
 ```csharp
-// Define your types using the CRTP pattern
-public sealed class UserId(Guid value) : StrongGuid<UserId>(value), IStrongOf<Guid, UserId> { public static UserId Create(Guid value) => new(value); }
-public sealed class Email(string value) : StrongString<Email>(value), IStrongOf<string, Email> { public static Email Create(string value) => new(value); }
+using StrongOf.SourceGeneration;
 
-// Instantiation
-UserId userId = new(Guid.NewGuid());  // preferred - fastest
-UserId userId2 = UserId.From(Guid.NewGuid()); // via static Create for generic scenarios
-
-// Accessing the value
+UserId userId = new(Guid.NewGuid());
 Guid rawId = userId.Value;
+Guid? nullableGuid = null;
+UserId? optional = UserId.FromGuid(nullableGuid); // null
 
-// Nullable factory
-UserId? optional = UserId.From(nullableGuid);
+Guid[] values = [rawId, Guid.NewGuid()];
+List<UserId> ids = UserId.From(values);
+ids.Sort();
 
-// TryParse
-bool parsed = UserId.TryParse("550e8400-...", out UserId? id);
+if (UserId.TryParse(rawId.ToString(), out UserId? parsed))
+{
+    Console.WriteLine(parsed == userId); // True
+}
 
-// Strongly-typed comparison and sorting
-bool equal = userId == userId2;
-ids.Sort(); // works via IComparable<T>
+[StrongGuid]
+public sealed partial class UserId;
 ```
 
 ## Generic TypeConverters
 
-The `StrongOf` package ships generic `TypeConverter` implementations for each base type, usable directly in domain types via the `[TypeConverter]` attribute:
+Use `[TypeConverter]` to associate a converter with a strong type.
 
 ```csharp
+using System.ComponentModel;
+using StrongOf;
+using StrongOf.SourceGeneration;
+
+[StrongGuid]
 [TypeConverter(typeof(StrongGuidTypeConverter<UserId>))]
-public sealed class UserId(Guid value) : StrongGuid<UserId>(value), IStrongOf<Guid, UserId> { public static UserId Create(Guid value) => new(value); }
+public sealed partial class UserId;
 ```
 
-Available converters: `StrongStringTypeConverter<T>`, `StrongGuidTypeConverter<T>`, `StrongInt32TypeConverter<T>`, `StrongInt64TypeConverter<T>`, `StrongDecimalTypeConverter<T>`, `StrongDoubleTypeConverter<T>`, `StrongCharTypeConverter<T>`, `StrongBooleanTypeConverter<T>`, `StrongDateTimeTypeConverter<T>`, `StrongDateTimeOffsetTypeConverter<T>`, `StrongTimeSpanTypeConverter<T>`.
+Converters are available for `string`, `Guid`, `int`, `long`, `decimal`, `double`, `bool`, `DateTime` and `TimeSpan`.
 
 The converters themselves can be instantiated directly in native applications. Reflection-based discovery
 through `TypeDescriptor` has its own trimming requirements; a converter attribute does not make an arbitrary
 consumer framework NativeAOT-compatible.
 
-## DateTimeOffset ISO parsing
+## ISO 8601 parsing
 
-`FromIso8601` and `TryParseIso8601` accept timestamps with seconds, zero to seven fractional digits,
-and `Z` or an explicit offset. The original offset is preserved. Output uses the round-trip `o` format.
-This changes the previous implicit UTC normalization; call `Value.ToUniversalTime()` explicitly when needed.
+`FromIso8601` and `TryParseIso8601` handle time zones according to the wrapped type.
+
+- `StrongDateTime` converts timestamps with `Z` or an explicit offset to UTC. Without a zone, the result has `DateTimeKind.Unspecified`.
+- `StrongDateTimeOffset` requires seconds, zero to seven fractional digits and either `Z` or an explicit offset. It preserves the offset. Call `Value.ToUniversalTime()` for UTC.
 
 ## Interfaces
 

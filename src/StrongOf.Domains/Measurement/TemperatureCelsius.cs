@@ -2,6 +2,7 @@
 
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 
 namespace StrongOf.Domains.Measurement;
@@ -25,7 +26,7 @@ namespace StrongOf.Domains.Measurement;
 [DebuggerDisplay("{Value} °C")]
 [TypeConverter(typeof(StrongDecimalTypeConverter<TemperatureCelsius>))]
 [StrongDecimal]
-public sealed partial class TemperatureCelsius
+public sealed partial class TemperatureCelsius : IValidatable
 {
     /// <summary>
     /// Minimum valid temperature in Celsius.
@@ -38,10 +39,18 @@ public sealed partial class TemperatureCelsius
     public const decimal MaxValue = 1000m;
 
     /// <summary>
+    /// Determines whether the value is within the valid range.
+    /// </summary>
+    /// <returns><see langword="true"/> if <see cref="IsValidRange"/> succeeds; otherwise, <see langword="false"/>.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public bool IsValidFormat()
+        => IsValidRange();
+
+    /// <summary>
     /// Determines whether the temperature is within the valid range [<see cref="MinValue"/>, <see cref="MaxValue"/>].
     /// </summary>
     /// <returns><see langword="true"/> if the value is between −273.15 and 1000 °C inclusive; otherwise, <see langword="false"/>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsValidRange()
         => Value >= MinValue && Value <= MaxValue;
 
@@ -49,7 +58,7 @@ public sealed partial class TemperatureCelsius
     /// Converts the temperature to degrees Fahrenheit.
     /// </summary>
     /// <returns><c>(Value × 9/5) + 32</c> as a <see cref="decimal"/>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public decimal ToFahrenheit()
         => (Value * 9m / 5m) + 32m;
 
@@ -57,7 +66,23 @@ public sealed partial class TemperatureCelsius
     /// Converts the temperature to Kelvin.
     /// </summary>
     /// <returns><c>Value + 273.15</c> as a <see cref="decimal"/>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public decimal ToKelvin()
         => Value + 273.15m;
+
+    /// <summary>
+    /// Tries to create a new instance if <paramref name="value"/> satisfies <see cref="IsValidFormat"/>.
+    /// </summary>
+    /// <param name="value">The value to validate and wrap.</param>
+    /// <param name="result">
+    /// When this method returns, contains the created instance if the value is valid;
+    /// otherwise, <see langword="null"/>.
+    /// </param>
+    /// <returns><see langword="true"/> if the value passes <see cref="IsValidFormat"/>; otherwise, <see langword="false"/>.</returns>
+    public static bool TryCreate(decimal value, [NotNullWhen(true)] out TemperatureCelsius? result)
+    {
+        TemperatureCelsius candidate = new(value);
+        result = candidate.IsValidFormat() ? candidate : null;
+        return result is not null;
+    }
 }

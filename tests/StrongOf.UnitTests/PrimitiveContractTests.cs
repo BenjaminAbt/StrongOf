@@ -11,9 +11,20 @@ namespace StrongOf.UnitTests;
 public sealed class PrimitiveContractTests
 {
     [Fact]
+    public void EquivalentValuesHaveTheSameHashCode()
+    {
+        Assert.Equal(new GenAmount(1.0m).GetHashCode(), new GenAmount(1.00m).GetHashCode());
+        Assert.Equal("abc".GetHashCode(StringComparison.Ordinal), new GenAlias("abc").GetHashCode());
+        StrongStringTypeConverter<GenAlias> converter = new();
+        Assert.True(converter.CanConvertFrom(typeof(string)));
+        Assert.False(converter.CanConvertFrom(typeof(int)));
+    }
+
+    [Fact]
     public void ComparableValuesOrderNullAndRejectUnrelatedObjects()
     {
         CheckComparable(new GenQuantity(3), new GenQuantity(3));
+        CheckComparable(new GenIsActive(true), new GenIsActive(true));
         CheckComparable(new GenFileSize(3), new GenFileSize(3));
         CheckComparable(new GenAmount(3), new GenAmount(3));
         CheckComparable(new GenRatio(3), new GenRatio(3));
@@ -25,7 +36,8 @@ public sealed class PrimitiveContractTests
         CheckComparable(new GenAlias("A"), new GenAlias("A"));
 
         GenTimeout zero = new(TimeSpan.Zero);
-        Assert.True(zero < (GenTimeout?)null);
+        // null sorts before any value; a value is never both less and greater than null.
+        Assert.False(zero < (GenTimeout?)null);
         Assert.True(zero > (GenTimeout?)null);
 
         GenAlias alias = new("A");
@@ -255,7 +267,9 @@ public sealed class PrimitiveContractTests
     public void ValidatedFactoriesApplyPredicateBeforeConstruction()
     {
         Assert.True(StrongValidation.TryCreate("A", s => s.Length == 1, GenAlias.Create, out GenAlias? alias));
-        Assert.Equal("A", alias?.Value);
+        Assert.Equal("A", alias.Value);
+        Assert.False(StrongValidation.TryCreate("A", s => s.Length == 1, _ => (GenAlias)null!, out alias));
+        Assert.Null(alias);
         Assert.False(StrongValidation.TryCreate("", s => s.Length == 1, GenAlias.Create, out alias));
         Assert.Null(alias);
         Assert.False(StrongValidation.TryCreate((string?)null, s => s.Length == 1, GenAlias.Create, out alias));
@@ -264,6 +278,23 @@ public sealed class PrimitiveContractTests
         Assert.Throws<ArgumentException>(() => StrongValidation.Require(0, n => n > 0));
         ArgumentException custom = Assert.Throws<ArgumentException>(() => StrongValidation.Require(0, n => n > 0, "custom"));
         Assert.StartsWith("custom", custom.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void BulkFactorySizesProjectedResultsWithoutReplayingTheSelector()
+    {
+        int calls = 0;
+        IEnumerable<int> source = Enumerable.Range(1, 17).Select(n =>
+        {
+            calls++;
+            return n;
+        });
+
+        List<GenQuantity> result = GenQuantity.From(source);
+
+        Assert.Equal(17, calls);
+        Assert.Equal(17, result.Capacity);
+        Assert.Equal(Enumerable.Range(1, 17), result.Select(n => n.Value));
     }
 
     [Fact]

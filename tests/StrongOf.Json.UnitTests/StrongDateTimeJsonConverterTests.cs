@@ -1,6 +1,5 @@
 // Copyright © BEN ABT (https://benjamin-abt.com) - all rights reserved
 
-using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using Xunit;
@@ -30,11 +29,12 @@ public class StrongDateTimeJsonConverterTests
 
         // Act
         TestDateTimeOffsetOf? result = _converter.Read(ref reader, typeof(TestDateTimeOffsetOf), _options);
-        DateTime expected = DateTime.ParseExact("2023-12-17T14:24:22.6412808+00:00", "o", CultureInfo.InvariantCulture.DateTimeFormat, DateTimeStyles.None);
+        DateTime expected = new DateTime(2023, 12, 17, 14, 24, 22, DateTimeKind.Utc).AddTicks(6412808);
 
-        // Assert
+        // Assert: offsets are normalized to UTC, independent of the machine's time zone
         Assert.NotNull(result);
         Assert.Equal(expected, result.Value);
+        Assert.Equal(DateTimeKind.Utc, result.Value.Kind);
     }
 
     [Fact]
@@ -51,7 +51,7 @@ public class StrongDateTimeJsonConverterTests
         string json = Encoding.UTF8.GetString(stream.ToArray());
 
         // Assert
-        Assert.Equal("2023-12-17T14:24:22.6412808Z", strong.ToStringIso8601());
+        Assert.Equal("\"2023-12-17T14:24:22.6412808Z\"", json);
     }
 
     [Fact]

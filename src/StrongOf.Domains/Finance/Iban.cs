@@ -1,10 +1,10 @@
 ﻿// Copyright © BEN ABT (https://benjamin-abt.com) - all rights reserved
 
+using System.Buffers;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
-using System.Text.RegularExpressions;
 
 namespace StrongOf.Domains.Finance;
 
@@ -17,13 +17,14 @@ namespace StrongOf.Domains.Finance;
 /// Maximum length is 34 characters.
 /// </para>
 /// <para>
-/// This type validates structural format only. Financial correctness checks like mod-97
-/// checksum validation are intentionally left to domain/application policies.
+/// <see cref="IsValidFormat"/> validates the structural format only. The mod-97 check digits can be
+/// verified separately with <see cref="IsValidChecksum"/> where the application policy requires it.
+/// Spaces are ignored and letters are compared case-insensitively by all members.
 /// </para>
 /// </remarks>
 /// <example>
 /// <code>
-/// var iban = new Iban("DE89370400440532013000");
+/// Iban iban = new("DE89370400440532013000");
 /// bool isValid = iban.IsValidFormat();
 /// string country = iban.GetCountryCode();
 /// </code>
@@ -33,55 +34,103 @@ namespace StrongOf.Domains.Finance;
 [StrongString]
 public sealed partial class Iban : IValidatable
 {
-    /// <summary>
-    /// Regular expression pattern validating basic IBAN structure.
-    /// </summary>
-    [GeneratedRegex(@"^[A-Z]{2}[0-9]{2}[A-Z0-9]{1,30}$", RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 500)]
-    private static partial Regex IbanRegex();
+    // Country code (2) + check digits (2) + BBAN (1-30).
+    private const int MinLength = 5;
+    private const int MaxLength = 34;
 
     /// <summary>
     /// Validates whether the IBAN has a valid structural format.
     /// </summary>
     /// <remarks>
-    /// This checks the basic structure only (country code + digits + alphanumeric BBAN).
-    /// Full mod-97 checksum validation is intentionally not enforced here so callers can
-    /// decide when deeper financial validation is required.
+    /// This checks the basic structure only (country code + check digits + alphanumeric BBAN), ignoring
+    /// spaces and letter case. Use <see cref="IsValidChecksum"/> for the mod-97 check digit validation.
     /// </remarks>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
     public bool IsValidFormat()
     {
-        if (string.IsNullOrWhiteSpace(Value))
+        Span<char> buffer = stackalloc char[MaxLength];
+        return TryNormalize(Value, buffer, out int length) && HasValidStructure(buffer[..length]);
+    }
+
+    /// <summary>
+    /// Validates the structural format and the ISO 13616 mod-97 check digits.
+    /// </summary>
+    /// <returns><see langword="true"/> if the IBAN is structurally valid and its check digits are correct; otherwise, <see langword="false"/>.</returns>
+    /// <example>
+    /// <code>
+    /// new Iban("DE89 3704 0044 0532 0130 00").IsValidChecksum(); // true
+    /// new Iban("DE88 3704 0044 0532 0130 00").IsValidChecksum(); // false
+    /// </code>
+    /// </example>
+    public bool IsValidChecksum()
+    {
+        Span<char> buffer = stackalloc char[MaxLength];
+        if (!TryNormalize(Value, buffer, out int length))
         {
             return false;
         }
 
-        // Normalize to canonical matching form before applying structural regex.
-        string normalized = Value.Replace(" ", "").ToUpperInvariant();
-        return IbanRegex().IsMatch(normalized);
+        ReadOnlySpan<char> iban = buffer[..length];
+        if (!HasValidStructure(iban))
+        {
+            return false;
+        }
+
+        // Move the first four characters to the end and map letters to 10..35, reducing mod 97 on the fly.
+        int remainder = 0;
+        for (int i = 0; i < iban.Length; i++)
+        {
+            char c = iban[(i + 4) % iban.Length];
+            remainder = char.IsAsciiDigit(c)
+                ? ((remainder * 10) + (c - '0')) % 97
+                : ((remainder * 100) + (c - 'A' + 10)) % 97;
+        }
+
+        return remainder == 1;
     }
 
     /// <summary>
     /// Gets the 2-letter country code from the IBAN.
     /// </summary>
-    /// <returns>The country code (e.g., "DE"), or an empty string if the value is too short.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    /// <returns>The upper-case country code (e.g., "DE"), or an empty string if the value is too short.</returns>
     public string GetCountryCode()
-        => Value.Length >= 2 ? Value[..2].ToUpperInvariant() : string.Empty;
+    {
+        Span<char> buffer = stackalloc char[MaxLength];
+        return TryNormalize(Value, buffer, out int length) && length >= 2
+            ? new string(buffer[..2])
+            : string.Empty;
+    }
 
     /// <summary>
-    /// Returns the IBAN with spaces every 4 characters for readability.
+    /// Returns the upper-case IBAN with a space after every 4 characters for readability.
     /// </summary>
-    /// <remarks>
-    /// The grouping algorithm emits 4-character chunks and trims the last chunk length via
-    /// <see cref="Math.Min(int, int)"/> to avoid overrun when the input length is not divisible by 4.
-    /// </remarks>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    /// <returns>The formatted IBAN, or the original value if it contains too many characters to be an IBAN.</returns>
     public string ToFormattedString()
     {
-        string normalized = Value.Replace(" ", "");
-        // Build chunk indexes first, then slice each chunk deterministically.
-        return string.Join(" ", Enumerable.Range(0, ((normalized.Length + 3) / 4))
-            .Select(i => normalized.Substring(i * 4, Math.Min(4, normalized.Length - (i * 4)))));
+        Span<char> buffer = stackalloc char[MaxLength];
+        if (!TryNormalize(Value, buffer, out int length))
+        {
+            return Value;
+        }
+
+        if (length == 0)
+        {
+            return string.Empty;
+        }
+
+        // 34 characters need at most 8 separators.
+        Span<char> formatted = stackalloc char[MaxLength + ((MaxLength - 1) / 4)];
+        int written = 0;
+        for (int i = 0; i < length; i++)
+        {
+            if (i > 0 && i % 4 == 0)
+            {
+                formatted[written++] = ' ';
+            }
+
+            formatted[written++] = buffer[i];
+        }
+
+        return new string(formatted[..written]);
     }
 
     /// <summary>
@@ -93,7 +142,6 @@ public sealed partial class Iban : IValidatable
     /// otherwise, <see langword="null"/>.
     /// </param>
     /// <returns><see langword="true"/> if the value is non-null and passes <see cref="IsValidFormat"/>; otherwise, <see langword="false"/>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
     public static bool TryCreate(string? value, [NotNullWhen(true)] out Iban? result)
     {
         if (value is not null)
@@ -108,4 +156,40 @@ public sealed partial class Iban : IValidatable
         result = null;
         return false;
     }
+
+    /// <summary>
+    /// Copies <paramref name="value"/> into <paramref name="destination"/> without spaces and with ASCII letters upper-cased.
+    /// </summary>
+    /// <returns><see langword="false"/> if more than <see cref="MaxLength"/> non-space characters are present.</returns>
+    private static bool TryNormalize(ReadOnlySpan<char> value, Span<char> destination, out int length)
+    {
+        length = 0;
+        foreach (char c in value)
+        {
+            if (c == ' ')
+            {
+                continue;
+            }
+
+            if (length == destination.Length)
+            {
+                return false;
+            }
+
+            destination[length++] = char.IsAsciiLetterLower(c) ? (char)(c - ('a' - 'A')) : c;
+        }
+
+        return true;
+    }
+
+    private static bool HasValidStructure(ReadOnlySpan<char> iban)
+        => iban.Length >= MinLength
+            && char.IsAsciiLetterUpper(iban[0])
+            && char.IsAsciiLetterUpper(iban[1])
+            && char.IsAsciiDigit(iban[2])
+            && char.IsAsciiDigit(iban[3])
+            && !iban[4..].ContainsAnyExcept(s_bbanChars);
+
+    private static readonly SearchValues<char> s_bbanChars =
+        SearchValues.Create("0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ");
 }

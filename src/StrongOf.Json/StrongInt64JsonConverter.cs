@@ -1,6 +1,5 @@
 ﻿// Copyright © BEN ABT (https://benjamin-abt.com) - all rights reserved
 
-using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -26,14 +25,13 @@ public class StrongInt64JsonConverter<TStrong> : JsonConverter<TStrong>
     /// </returns>
     public override TStrong? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
-        string? value = reader.GetString();
-        // Keep deserialization aligned with the existing string-based wire format.
-        if (string.IsNullOrEmpty(value) is false && StrongInt64<TStrong>.TryParse(value, out TStrong? strong))
+        // Also accept canonical JSON numbers, which is how OpenAPI describes this type.
+        if (reader.TokenType == JsonTokenType.Number)
         {
-            return strong;
+            return reader.TryGetInt64(out long number) ? TStrong.Create(number) : null;
         }
 
-        return null;
+        return JsonValue.ReadQuotedNumber<TStrong>(ref reader);
     }
 
     /// <summary>
@@ -43,6 +41,5 @@ public class StrongInt64JsonConverter<TStrong> : JsonConverter<TStrong>
     /// <param name="strong">The value to write.</param>
     /// <param name="options">Options to control the serializer behavior during writing.</param>
     public override void Write(Utf8JsonWriter writer, TStrong strong, JsonSerializerOptions options)
-        // Invariant culture avoids locale-specific digits or separators in persisted payloads.
-        => writer.WriteStringValue(strong.Value.ToString(CultureInfo.InvariantCulture));
+        => JsonValue.WriteInvariantString(writer, strong.Value);
 }

@@ -1,5 +1,6 @@
 // Copyright © BEN ABT (https://benjamin-abt.com) - all rights reserved
 
+using System.Collections.Frozen;
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using Microsoft.AspNetCore.Mvc;
@@ -45,7 +46,7 @@ public sealed class StrongOfModelBinderProvider : IModelBinderProvider
         { typeof(StrongTimeSpan<>), typeof(StrongTimeSpanBinder<>) },
     };
 
-    private readonly Dictionary<Type, Type> _binderMap;
+    private readonly FrozenDictionary<Type, Type> _binderMap;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="StrongOfModelBinderProvider"/> class with explicit binder mappings.
@@ -54,7 +55,8 @@ public sealed class StrongOfModelBinderProvider : IModelBinderProvider
     public StrongOfModelBinderProvider(Dictionary<Type, Type> binderMap)
     {
         ArgumentNullException.ThrowIfNull(binderMap);
-        _binderMap = binderMap;
+        // Snapshot the map: later changes by the caller cannot race with request threads, and lookups are faster.
+        _binderMap = binderMap.ToFrozenDictionary();
     }
 
     /// <inheritdoc />
@@ -122,22 +124,45 @@ public sealed class StrongOfModelBinderProvider : IModelBinderProvider
     {
         ArgumentNullException.ThrowIfNull(assemblies);
 
-        HashSet<Type> discoveredStrongTypes = [];
+        Dictionary<Type, Type> binderMap = [];
 
         foreach (Assembly assembly in assemblies)
         {
-            foreach (Type type in assembly.GetTypes())
+            foreach (Type type in GetLoadableTypes(assembly))
             {
-                // We only register concrete model types. Generic type definitions and abstract
-                // classes cannot be materialized by MVC and therefore cannot be bound.
-                if (type.IsClass && !type.IsAbstract && !type.IsGenericTypeDefinition && TryResolveBinderType(type, out _))
+                // Keep the closed binder so we only walk the hierarchy and call MakeGenericType once.
+                if (type.IsClass && !binderMap.ContainsKey(type) && TryResolveBinderType(type, out Type? binder))
                 {
-                    discoveredStrongTypes.Add(type);
+                    binderMap.Add(type, binder);
                 }
             }
         }
 
-        return CreateBinderMap(discoveredStrongTypes);
+        if (binderMap.Count == 0)
+        {
+            throw new ArgumentException("At least one supported StrongOf type must be provided.", nameof(assemblies));
+        }
+
+        return binderMap;
+    }
+
+    /// <summary>
+    /// Returns the types of <paramref name="assembly"/> that could be loaded. A missing optional dependency
+    /// must not prevent registration of the strong types that are available.
+    /// </summary>
+    /// <param name="assembly">The assembly to scan.</param>
+    /// <returns>The loadable types.</returns>
+    [RequiresUnreferencedCode("Assembly scanning can lose model types when trimming. Use explicit binder registrations. ASP.NET Core MVC does not support NativeAOT.")]
+    private static IEnumerable<Type> GetLoadableTypes(Assembly assembly)
+    {
+        try
+        {
+            return assembly.GetTypes();
+        }
+        catch (ReflectionTypeLoadException ex)
+        {
+            return ex.Types.OfType<Type>();
+        }
     }
 
     /// <summary>
@@ -151,7 +176,7 @@ public sealed class StrongOfModelBinderProvider : IModelBinderProvider
     {
         ArgumentNullException.ThrowIfNull(strongType);
 
-        if (strongType.IsAbstract || strongType.IsGenericTypeDefinition)
+        if (strongType.IsAbstract || strongType.ContainsGenericParameters)
         {
             binderType = null;
             return false;
@@ -166,6 +191,15 @@ public sealed class StrongOfModelBinderProvider : IModelBinderProvider
             // the matching binder even when the concrete type does not expose generics itself.
             if (currentType.IsGenericType && s_binderDefinitions.TryGetValue(currentType.GetGenericTypeDefinition(), out Type? binderDefinition))
             {
+                // A type deriving from another strong type (class AdminId : UserId) closes the base over
+                // the parent type; such a binder would create the wrong type, and MakeGenericType would
+                // throw for the violated constraint, so the type is not supported.
+                if (currentType.GetGenericArguments()[0] != strongType)
+                {
+                    binderType = null;
+                    return false;
+                }
+
                 binderType = binderDefinition.MakeGenericType(strongType);
                 return true;
             }

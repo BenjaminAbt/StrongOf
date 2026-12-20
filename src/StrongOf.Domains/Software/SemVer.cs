@@ -3,7 +3,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
-using System.Runtime.CompilerServices;
+using System.Globalization;
 using System.Text.RegularExpressions;
 
 namespace StrongOf.Domains.Software;
@@ -32,33 +32,44 @@ namespace StrongOf.Domains.Software;
 [StrongString]
 public sealed partial class SemVer : IValidatable
 {
-    [GeneratedRegex(@"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$", RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 1000)]
+    private const string Number = @"(?:0|[1-9][0-9]*)";
+
+    // Within a prerelease, only purely numeric identifiers disallow leading zeros.
+    private const string PrereleaseId = @"(?!0[0-9]+(?:[.+]|\z))[0-9A-Za-z-]+";
+
+    [GeneratedRegex(@"\A" + Number + @"\." + Number + @"\." + Number +
+        "(?:-" + PrereleaseId + @"(?:\." + PrereleaseId + @")*)?" +
+        @"(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?\z", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
     private static partial Regex SemVerRegex();
 
     /// <summary>
     /// Determines whether the semantic version has a valid format.
     /// </summary>
     /// <returns><see langword="true"/> if the value matches the SemVer 2.0.0 pattern; otherwise, <see langword="false"/>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
     public bool IsValidFormat()
-        => !string.IsNullOrWhiteSpace(Value) && SemVerRegex().IsMatch(Value);
+        => SemVerRegex().IsMatch(Value.AsSpan());
 
     /// <summary>
-    /// Tries to read the major version component from the version string.
+    /// Tries to read the major component without validating the remaining version string.
     /// </summary>
     /// <param name="major">When this method returns <see langword="true"/>, contains the major version number; otherwise, 0.</param>
     /// <returns><see langword="true"/> if the major component could be parsed; otherwise, <see langword="false"/>.</returns>
     public bool TryGetMajor(out int major)
     {
-        major = 0;
-        if (string.IsNullOrWhiteSpace(Value))
+        ReadOnlySpan<char> component = Value.AsSpan();
+        int dot = component.IndexOf('.');
+        if (dot >= 0)
         {
-            return false;
+            component = component[..dot];
         }
 
-        string[] parts = Value.Split('.', 3, StringSplitOptions.RemoveEmptyEntries);
-        return parts.Length >= 1 && int.TryParse(parts[0], System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out major);
+        // Even NumberStyles.None allows trailing NUL characters.
+        major = 0;
+        return component is not ['0', _, ..]
+            && component is not [.., '\0']
+            && int.TryParse(component, NumberStyles.None, CultureInfo.InvariantCulture, out major);
     }
+
     /// <summary>
     /// Tries to create a new instance if <paramref name="value"/> satisfies the format constraint.
     /// </summary>
@@ -68,19 +79,9 @@ public sealed partial class SemVer : IValidatable
     /// otherwise, <see langword="null"/>.
     /// </param>
     /// <returns><see langword="true"/> if the value is non-null and passes <see cref="IsValidFormat"/>; otherwise, <see langword="false"/>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
     public static bool TryCreate(string? value, [NotNullWhen(true)] out SemVer? result)
     {
-        if (value is not null)
-        {
-            SemVer candidate = new(value);
-            if (candidate.IsValidFormat())
-            {
-                result = candidate;
-                return true;
-            }
-        }
-        result = null;
-        return false;
+        result = value is not null && SemVerRegex().IsMatch(value) ? new(value) : null;
+        return result is not null;
     }
 }

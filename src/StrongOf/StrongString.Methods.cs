@@ -15,14 +15,14 @@ public abstract partial class StrongString<TStrong>
     /// <returns>A new <typeparamref name="TStrong"/> with the trimmed value.</returns>
     /// <example>
     /// <code>
-    /// var email = new Email("  user@example.com  ");
+    /// Email email = new("  user@example.com  ");
     /// Email trimmed = email.Trim();
     /// Console.WriteLine(trimmed.Value); // "user@example.com"
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public TStrong Trim()
-        => From(Value.Trim());
+        => FromChanged(Value.Trim());
 
     /// <summary>
     /// Returns a new instance with all leading whitespace removed.
@@ -30,14 +30,14 @@ public abstract partial class StrongString<TStrong>
     /// <returns>A new <typeparamref name="TStrong"/> with leading whitespace removed.</returns>
     /// <example>
     /// <code>
-    /// var name = new FirstName("  John");
+    /// FirstName name = new("  John");
     /// FirstName trimmed = name.TrimStart();
     /// Console.WriteLine(trimmed.Value); // "John"
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public TStrong TrimStart()
-        => From(Value.TrimStart());
+        => FromChanged(Value.TrimStart());
 
     /// <summary>
     /// Returns a new instance with all trailing whitespace removed.
@@ -45,14 +45,14 @@ public abstract partial class StrongString<TStrong>
     /// <returns>A new <typeparamref name="TStrong"/> with trailing whitespace removed.</returns>
     /// <example>
     /// <code>
-    /// var name = new FirstName("John  ");
+    /// FirstName name = new("John  ");
     /// FirstName trimmed = name.TrimEnd();
     /// Console.WriteLine(trimmed.Value); // "John"
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public TStrong TrimEnd()
-        => From(Value.TrimEnd());
+        => FromChanged(Value.TrimEnd());
 
     /// <summary>
     /// Determines whether this string equals the specified string using the given comparison type.
@@ -62,11 +62,11 @@ public abstract partial class StrongString<TStrong>
     /// <returns><c>true</c> if the strings are equal according to the comparison; otherwise, <c>false</c>.</returns>
     /// <example>
     /// <code>
-    /// var email = new Email("User@Example.com");
+    /// Email email = new("User@Example.com");
     /// bool equals = email.Equals("user@example.com", StringComparison.OrdinalIgnoreCase); // true
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool Equals(string value, StringComparison stringComparison)
         => Value.Equals(value, stringComparison);
 
@@ -79,12 +79,12 @@ public abstract partial class StrongString<TStrong>
     /// <returns><c>true</c> if the underlying strings are equal; otherwise, <c>false</c>.</returns>
     /// <example>
     /// <code>
-    /// var email1 = new Email("User@Example.com");
-    /// var email2 = new Email("user@example.com");
+    /// Email email1 = new("User@Example.com");
+    /// Email email2 = new("user@example.com");
     /// bool equals = email1.Equals(email2, StringComparison.OrdinalIgnoreCase); // true
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool Equals<T>(T other, StringComparison stringComparison) where T : TStrong
         => Value.Equals(other.Value, stringComparison);
 
@@ -95,14 +95,14 @@ public abstract partial class StrongString<TStrong>
     /// <returns>A new <typeparamref name="TStrong"/> with the lowercase value.</returns>
     /// <example>
     /// <code>
-    /// var name = new FirstName("JOHN");
+    /// FirstName name = new("JOHN");
     /// FirstName lower = name.ToLower(); // "john"
     /// FirstName lowerTurkish = name.ToLower(new CultureInfo("tr-TR")); // Turkish lowercase
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public TStrong ToLower(CultureInfo? cultureInfo = null)
-        => From(Value.ToLower(cultureInfo));
+        => FromChanged(Value.ToLower(cultureInfo));
 
     /// <summary>
     /// Returns a new instance converted to lowercase using invariant culture rules.
@@ -113,13 +113,13 @@ public abstract partial class StrongString<TStrong>
     /// </remarks>
     /// <example>
     /// <code>
-    /// var code = new ProductCode("ABC123");
+    /// ProductCode code = new("ABC123");
     /// ProductCode lower = code.ToLowerInvariant(); // "abc123"
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public TStrong ToLowerInvariant()
-        => From(Value.ToLowerInvariant());
+        => FromChanged(Value.ToLowerInvariant());
 
     /// <summary>
     /// Returns a new instance converted to uppercase using the specified culture.
@@ -128,13 +128,13 @@ public abstract partial class StrongString<TStrong>
     /// <returns>A new <typeparamref name="TStrong"/> with the uppercase value.</returns>
     /// <example>
     /// <code>
-    /// var name = new FirstName("john");
+    /// FirstName name = new("john");
     /// FirstName upper = name.ToUpper(); // "JOHN"
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public TStrong ToUpper(CultureInfo? cultureInfo = null)
-        => From(Value.ToUpper(cultureInfo));
+        => FromChanged(Value.ToUpper(cultureInfo));
 
     /// <summary>
     /// Returns a new instance converted to uppercase using invariant culture rules.
@@ -145,13 +145,13 @@ public abstract partial class StrongString<TStrong>
     /// </remarks>
     /// <example>
     /// <code>
-    /// var code = new ProductCode("abc123");
+    /// ProductCode code = new("abc123");
     /// ProductCode upper = code.ToUpperInvariant(); // "ABC123"
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public TStrong ToUpperInvariant()
-        => From(Value.ToUpperInvariant());
+        => FromChanged(Value.ToUpperInvariant());
 
     /// <summary>
     /// Returns the first character of the string.
@@ -160,11 +160,11 @@ public abstract partial class StrongString<TStrong>
     /// <exception cref="IndexOutOfRangeException">Thrown if the string is empty.</exception>
     /// <example>
     /// <code>
-    /// var name = new FirstName("John");
+    /// FirstName name = new("John");
     /// char first = name.FirstChar(); // 'J'
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public char FirstChar()
         => Value[0];
 
@@ -175,11 +175,11 @@ public abstract partial class StrongString<TStrong>
     /// <exception cref="IndexOutOfRangeException">Thrown if the string is empty.</exception>
     /// <example>
     /// <code>
-    /// var name = new FirstName("john");
+    /// FirstName name = new("john");
     /// char firstUpper = name.FirstCharUpperInvariant(); // 'J'
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public char FirstCharUpperInvariant()
         => char.ToUpperInvariant(Value[0]);
 
@@ -189,16 +189,16 @@ public abstract partial class StrongString<TStrong>
     /// <returns><c>true</c> if the value is whitespace only; otherwise, <c>false</c>.</returns>
     /// <example>
     /// <code>
-    /// var empty = new Email("");
-    /// var whitespace = new Email("   ");
-    /// var valid = new Email("user@example.com");
+    /// Email empty = new("");
+    /// Email whitespace = new("   ");
+    /// Email valid = new("user@example.com");
     ///
     /// empty.IsNullOrWhiteSpace();      // true
     /// whitespace.IsNullOrWhiteSpace(); // true
     /// valid.IsNullOrWhiteSpace();      // false
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsNullOrWhiteSpace()
         => string.IsNullOrWhiteSpace(Value);
 
@@ -209,11 +209,11 @@ public abstract partial class StrongString<TStrong>
     /// <returns><c>true</c> if the character is found; otherwise, <c>false</c>.</returns>
     /// <example>
     /// <code>
-    /// var email = new Email("user@example.com");
+    /// Email email = new("user@example.com");
     /// bool hasAt = email.Contains('@'); // true
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool Contains(char value)
         => Value.Contains(value);
 
@@ -224,11 +224,11 @@ public abstract partial class StrongString<TStrong>
     /// <returns><c>true</c> if the substring is found; otherwise, <c>false</c>.</returns>
     /// <example>
     /// <code>
-    /// var email = new Email("user@example.com");
+    /// Email email = new("user@example.com");
     /// bool hasDomain = email.Contains("example"); // true
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool Contains(string value)
         => Value.Contains(value);
 
@@ -240,11 +240,11 @@ public abstract partial class StrongString<TStrong>
     /// <returns><c>true</c> if the substring is found; otherwise, <c>false</c>.</returns>
     /// <example>
     /// <code>
-    /// var email = new Email("user@EXAMPLE.com");
+    /// Email email = new("user@EXAMPLE.com");
     /// bool hasDomain = email.Contains("example", StringComparison.OrdinalIgnoreCase); // true
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool Contains(string value, StringComparison comparison)
         => Value.Contains(value, comparison);
 
@@ -253,7 +253,7 @@ public abstract partial class StrongString<TStrong>
     /// </summary>
     /// <param name="value">The character to compare.</param>
     /// <returns><c>true</c> if the string starts with the character; otherwise, <c>false</c>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool StartsWith(char value)
         => Value.StartsWith(value);
 
@@ -262,7 +262,7 @@ public abstract partial class StrongString<TStrong>
     /// </summary>
     /// <param name="value">The substring to compare.</param>
     /// <returns><c>true</c> if the string starts with the substring; otherwise, <c>false</c>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool StartsWith(string value)
         => Value.StartsWith(value, StringComparison.Ordinal);
 
@@ -272,7 +272,7 @@ public abstract partial class StrongString<TStrong>
     /// <param name="value">The substring to compare.</param>
     /// <param name="comparison">The comparison rules to use.</param>
     /// <returns><c>true</c> if the string starts with the substring; otherwise, <c>false</c>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool StartsWith(string value, StringComparison comparison)
         => Value.StartsWith(value, comparison);
 
@@ -281,7 +281,7 @@ public abstract partial class StrongString<TStrong>
     /// </summary>
     /// <param name="value">The character to compare.</param>
     /// <returns><c>true</c> if the string ends with the character; otherwise, <c>false</c>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool EndsWith(char value)
         => Value.EndsWith(value);
 
@@ -290,7 +290,7 @@ public abstract partial class StrongString<TStrong>
     /// </summary>
     /// <param name="value">The substring to compare.</param>
     /// <returns><c>true</c> if the string ends with the substring; otherwise, <c>false</c>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool EndsWith(string value)
         => Value.EndsWith(value, StringComparison.Ordinal);
 
@@ -300,7 +300,7 @@ public abstract partial class StrongString<TStrong>
     /// <param name="value">The substring to compare.</param>
     /// <param name="comparison">The comparison rules to use.</param>
     /// <returns><c>true</c> if the string ends with the substring; otherwise, <c>false</c>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool EndsWith(string value, StringComparison comparison)
         => Value.EndsWith(value, comparison);
 
@@ -312,16 +312,15 @@ public abstract partial class StrongString<TStrong>
     /// <returns><c>true</c> if invalid characters were found; otherwise, <c>false</c>.</returns>
     /// <example>
     /// <code>
-    /// var code = new ProductCode("ABC-123");
-    /// var allowed = new HashSet&lt;char&gt; { 'A', 'B', 'C', '1', '2', '3' };
+    /// ProductCode code = new("ABC-123");
+    /// HashSet&lt;char&gt; allowed = ['A', 'B', 'C', '1', '2', '3'];
     ///
-    /// if (code.ContainsInvalidChars(allowed, out var invalid))
+    /// if (code.ContainsInvalidChars(allowed, out ICollection&lt;char&gt;? invalid))
     /// {
     ///     Console.WriteLine($"Invalid chars: {string.Join(", ", invalid)}"); // "-"
     /// }
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     public bool ContainsInvalidChars(ICollection<char> allowedChars, [NotNullWhen(true)] out ICollection<char>? invalidCharacters)
     {
         HashSet<char>? invalidChars = null;
@@ -344,4 +343,15 @@ public abstract partial class StrongString<TStrong>
         invalidCharacters = invalidChars;
         return true;
     }
+
+    /// <summary>
+    /// Returns the current instance when <paramref name="value"/> is the unchanged underlying string;
+    /// otherwise creates a new instance. String transformations return the original string instance
+    /// when nothing changed, so this avoids allocating an identical immutable wrapper.
+    /// </summary>
+    /// <param name="value">The result of a string transformation of <see cref="StrongOf{TTarget, TStrong}.Value"/>.</param>
+    /// <returns>The current instance or a new instance wrapping <paramref name="value"/>.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private TStrong FromChanged(string value)
+        => ReferenceEquals(value, Value) && this is TStrong self ? self : From(value);
 }

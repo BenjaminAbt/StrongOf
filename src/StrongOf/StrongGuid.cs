@@ -33,16 +33,16 @@ namespace StrongOf;
 /// }
 ///
 /// // Create instances
-/// var userId = new UserId(Guid.NewGuid());           // Fastest
-/// var userId = UserId.From(Guid.NewGuid());          // For generic scenarios
-/// var userId = UserId.New();                         // Generate new Guid
-/// var empty = UserId.Empty();                        // Cached empty instance
+/// UserId userId = new(Guid.NewGuid());           // Fastest
+/// UserId userId = UserId.From(Guid.NewGuid());          // For generic scenarios
+/// UserId userId = UserId.New();                         // Generate new Guid
+/// UserId empty = UserId.Empty();                        // Cached empty instance
 /// </code>
 /// </example>
 /// <param name="Value">The underlying <see cref="Guid"/> value.</param>
 public abstract partial class StrongGuid<TStrong>(Guid Value)
         : StrongOf<Guid, TStrong>(Value), IComparable, IComparable<TStrong>, IEquatable<TStrong>, IStrongGuid,
-          IParsable<TStrong>, ISpanParsable<TStrong>, IFormattable,
+          IParsable<TStrong>, ISpanParsable<TStrong>, IFormattable, ISpanFormattable,
           IUtf8SpanFormattable
     where TStrong : StrongGuid<TStrong>, IStrongOf<Guid, TStrong>
 {
@@ -52,11 +52,11 @@ public abstract partial class StrongGuid<TStrong>(Guid Value)
     /// <returns>The underlying <see cref="Guid"/> value.</returns>
     /// <example>
     /// <code>
-    /// var userId = new UserId(Guid.NewGuid());
+    /// UserId userId = new(Guid.NewGuid());
     /// Guid rawGuid = userId.AsGuid();
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Guid AsGuid() => Value;
 
     /// <summary>
@@ -78,7 +78,7 @@ public abstract partial class StrongGuid<TStrong>(Guid Value)
     /// </code>
     /// </example>
     [return: NotNullIfNotNull(nameof(value))]
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static TStrong? FromGuid(Guid? value)
     {
         if (value.HasValue)
@@ -109,7 +109,7 @@ public abstract partial class StrongGuid<TStrong>(Guid Value)
     /// </code>
     /// </example>
     [return: NotNullIfNotNull(nameof(value))]
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static TStrong? FromString(string? value)
     {
         if (value is not null && Guid.TryParse(value, out Guid result))
@@ -133,7 +133,7 @@ public abstract partial class StrongGuid<TStrong>(Guid Value)
     /// <exception cref="ArgumentException">
     /// <paramref name="other"/> is not of type <typeparamref name="TStrong"/>.
     /// </exception>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public int CompareTo(object? other)
     {
         if (other is null)
@@ -158,7 +158,7 @@ public abstract partial class StrongGuid<TStrong>(Guid Value)
     /// zero if they are equal;
     /// a positive value if this instance follows <paramref name="other"/>.
     /// </returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public int CompareTo(TStrong? other)
     {
         if (other is null)
@@ -178,12 +178,12 @@ public abstract partial class StrongGuid<TStrong>(Guid Value)
     /// </returns>
     /// <example>
     /// <code>
-    /// var id1 = new UserId(Guid.Parse("550e8400-e29b-41d4-a716-446655440000"));
-    /// var id2 = new UserId(Guid.Parse("550e8400-e29b-41d4-a716-446655440000"));
+    /// UserId id1 = new(Guid.Parse("550e8400-e29b-41d4-a716-446655440000"));
+    /// UserId id2 = new(Guid.Parse("550e8400-e29b-41d4-a716-446655440000"));
     /// bool areEqual = id1.Equals(id2); // true
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool Equals(TStrong? other)
     {
         if (other is null)
@@ -201,7 +201,7 @@ public abstract partial class StrongGuid<TStrong>(Guid Value)
     /// <returns>
     /// <c>true</c> if the specified object is equal to the current instance; otherwise, <c>false</c>.
     /// </returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public override bool Equals(object? obj)
         => obj is TStrong other && Equals(other);
 
@@ -209,14 +209,22 @@ public abstract partial class StrongGuid<TStrong>(Guid Value)
     /// Returns a hash code for this instance.
     /// </summary>
     /// <returns>A hash code for this instance.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public override int GetHashCode()
         => Value.GetHashCode();
 
     /// <summary>
-    /// Cached empty instance for performance. Created once per concrete type.
+    /// Holds the cached empty instance, created once per concrete type on first use of <see cref="Empty"/>.
     /// </summary>
-    private static readonly TStrong s_empty = From(Guid.Empty);
+    /// <remarks>
+    /// A nested holder keeps the instance out of this type's static initializer. If the concrete
+    /// type's factory rejects empty values, only <see cref="Empty"/> fails instead of every static
+    /// member of the type throwing <see cref="TypeInitializationException"/>.
+    /// </remarks>
+    private static class EmptyHolder
+    {
+        internal static TStrong Instance { get; } = From(Guid.Empty);
+    }
 
     /// <summary>
     /// Returns a cached instance representing an empty <see cref="Guid"/> (<see cref="Guid.Empty"/>).
@@ -234,7 +242,7 @@ public abstract partial class StrongGuid<TStrong>(Guid Value)
     /// </example>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static TStrong Empty()
-        => s_empty;
+        => EmptyHolder.Instance;
 
     /// <summary>
     /// Determines whether the underlying <see cref="Guid"/> is <see cref="Guid.Empty"/>.
@@ -242,14 +250,14 @@ public abstract partial class StrongGuid<TStrong>(Guid Value)
     /// <returns><c>true</c> if the underlying value is <see cref="Guid.Empty"/>; otherwise, <c>false</c>.</returns>
     /// <example>
     /// <code>
-    /// var userId = UserId.Empty();
+    /// UserId userId = UserId.Empty();
     /// bool isEmpty = userId.IsEmpty(); // true
     ///
-    /// var newId = UserId.New();
+    /// UserId newId = UserId.New();
     /// bool isNewEmpty = newId.IsEmpty(); // false
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsEmpty()
         => Value == Guid.Empty;
 
@@ -263,7 +271,7 @@ public abstract partial class StrongGuid<TStrong>(Guid Value)
     /// TenantId newTenantId = TenantId.New();
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static TStrong New()
          => From(Guid.NewGuid());
 
@@ -295,7 +303,7 @@ public abstract partial class StrongGuid<TStrong>(Guid Value)
     /// }
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool TryParse(ReadOnlySpan<char> content, [NotNullWhen(true)] out TStrong? strong)
     {
         if (Guid.TryParse(content, out Guid value))
@@ -324,14 +332,14 @@ public abstract partial class StrongGuid<TStrong>(Guid Value)
     /// <returns>The formatted string representation.</returns>
     /// <example>
     /// <code>
-    /// var userId = new UserId(Guid.Parse("550e8400-e29b-41d4-a716-446655440000"));
+    /// UserId userId = new(Guid.Parse("550e8400-e29b-41d4-a716-446655440000"));
     ///
     /// userId.ToString("N"); // "550e8400e29b41d4a716446655440000"
     /// userId.ToString("D"); // "550e8400-e29b-41d4-a716-446655440000"
     /// userId.ToString("B"); // "{550e8400-e29b-41d4-a716-446655440000}"
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public string ToString(string format)
         => Value.ToString(format);
 
@@ -341,11 +349,11 @@ public abstract partial class StrongGuid<TStrong>(Guid Value)
     /// <returns>The <see cref="Guid"/> formatted as "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx".</returns>
     /// <example>
     /// <code>
-    /// var userId = new UserId(Guid.Parse("550e8400e29b41d4a716446655440000"));
+    /// UserId userId = new(Guid.Parse("550e8400e29b41d4a716446655440000"));
     /// string withDashes = userId.ToStringWithDashes(); // "550e8400-e29b-41d4-a716-446655440000"
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public string ToStringWithDashes()
         => Value.ToString("D");
 
@@ -355,11 +363,11 @@ public abstract partial class StrongGuid<TStrong>(Guid Value)
     /// <returns>The <see cref="Guid"/> formatted as "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx".</returns>
     /// <example>
     /// <code>
-    /// var userId = new UserId(Guid.Parse("550e8400-e29b-41d4-a716-446655440000"));
+    /// UserId userId = new(Guid.Parse("550e8400-e29b-41d4-a716-446655440000"));
     /// string noDashes = userId.ToStringWithoutDashes(); // "550e8400e29b41d4a716446655440000"
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public string ToStringWithoutDashes()
         => Value.ToString("N");
 
@@ -371,7 +379,7 @@ public abstract partial class StrongGuid<TStrong>(Guid Value)
     /// <param name="format">A single format specifier ("N", "D", "B", "P", or "X").</param>
     /// <param name="formatProvider">An object that provides culture-specific formatting information.</param>
     /// <returns>The formatted string representation of the <see cref="Guid"/>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public string ToString(string? format, IFormatProvider? formatProvider)
         => Value.ToString(format, formatProvider);
 
@@ -385,7 +393,7 @@ public abstract partial class StrongGuid<TStrong>(Guid Value)
     /// <returns>A new instance of <typeparamref name="TStrong"/>.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="s"/> is <c>null</c>.</exception>
     /// <exception cref="FormatException"><paramref name="s"/> is not in a recognized Guid format.</exception>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static TStrong Parse(string s, IFormatProvider? provider)
     {
         ArgumentNullException.ThrowIfNull(s);
@@ -399,7 +407,7 @@ public abstract partial class StrongGuid<TStrong>(Guid Value)
     /// <param name="provider">An optional format provider.</param>
     /// <param name="result">When this method returns, contains the parsed strong type if successful; otherwise, <c>null</c>.</param>
     /// <returns><c>true</c> if parsing succeeded; otherwise, <c>false</c>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool TryParse([NotNullWhen(true)] string? s, IFormatProvider? provider, [MaybeNullWhen(false)] out TStrong result)
     {
         if (s is not null && Guid.TryParse(s, provider, out Guid guid))
@@ -421,7 +429,7 @@ public abstract partial class StrongGuid<TStrong>(Guid Value)
     /// <param name="provider">An optional format provider.</param>
     /// <returns>A new instance of <typeparamref name="TStrong"/>.</returns>
     /// <exception cref="FormatException">The span is not in a recognized Guid format.</exception>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static TStrong Parse(ReadOnlySpan<char> s, IFormatProvider? provider)
         => From(Guid.Parse(s, provider));
 
@@ -432,7 +440,7 @@ public abstract partial class StrongGuid<TStrong>(Guid Value)
     /// <param name="provider">An optional format provider.</param>
     /// <param name="result">When this method returns, contains the parsed strong type if successful; otherwise, <c>null</c>.</param>
     /// <returns><c>true</c> if parsing succeeded; otherwise, <c>false</c>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool TryParse(ReadOnlySpan<char> s, IFormatProvider? provider, [MaybeNullWhen(false)] out TStrong result)
     {
         if (Guid.TryParse(s, provider, out Guid guid))
@@ -455,7 +463,24 @@ public abstract partial class StrongGuid<TStrong>(Guid Value)
     /// <param name="format">A standard or custom format string.</param>
     /// <param name="provider">An object that provides culture-specific formatting information.</param>
     /// <returns><c>true</c> if the formatting was successful; otherwise, <c>false</c>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool TryFormat(Span<byte> utf8Destination, out int bytesWritten, ReadOnlySpan<char> format, IFormatProvider? provider)
-        => ((IUtf8SpanFormattable)Value).TryFormat(utf8Destination, out bytesWritten, format, provider);
+        => Value.TryFormat(utf8Destination, out bytesWritten, format);
+
+    // ISpanFormattable
+
+    /// <summary>
+    /// Tries to format the underlying value into the provided span of characters.
+    /// </summary>
+    /// <param name="destination">The span in which to write this instance's value formatted as a span of characters.</param>
+    /// <param name="charsWritten">When this method returns, contains the number of characters that were written in <paramref name="destination"/>.</param>
+    /// <param name="format">A span containing the characters that represent a standard or custom format string.</param>
+    /// <param name="provider">An optional object that supplies culture-specific formatting information.</param>
+    /// <returns><c>true</c> if the formatting was successful; otherwise, <c>false</c>.</returns>
+    /// <remarks>
+    /// Enables allocation-free string interpolation (e.g. <c>$"{id}"</c>) and span-based formatting.
+    /// </remarks>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public bool TryFormat(Span<char> destination, out int charsWritten, ReadOnlySpan<char> format, IFormatProvider? provider)
+        => Value.TryFormat(destination, out charsWritten, format);
 }

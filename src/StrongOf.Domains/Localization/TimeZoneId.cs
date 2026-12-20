@@ -2,6 +2,7 @@
 
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 
 namespace StrongOf.Domains.Localization;
@@ -35,15 +36,15 @@ public sealed partial class TimeZoneId : IValidatable
     /// Validates whether the time zone identifier is recognized on the current system.
     /// </summary>
     /// <returns><see langword="true"/> if the identifier is valid; otherwise, <see langword="false"/>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsValidFormat()
         => IsValidId();
 
     /// <summary>
     /// Determines whether the time zone identifier is valid on the current system.
     /// </summary>
-    /// <returns><see langword="true"/> if <see cref="TimeZoneInfo.FindSystemTimeZoneById"/> succeeds; otherwise, <see langword="false"/>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    /// <returns><see langword="true"/> if <see cref="TimeZoneInfo.TryFindSystemTimeZoneById"/> succeeds; otherwise, <see langword="false"/>.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsValidId()
         => TryGetTimeZone(out _);
 
@@ -55,17 +56,28 @@ public sealed partial class TimeZoneId : IValidatable
     /// otherwise, <see langword="null"/>.
     /// </param>
     /// <returns><see langword="true"/> if the identifier is recognized on the current system; otherwise, <see langword="false"/>.</returns>
-    public bool TryGetTimeZone(out TimeZoneInfo? timeZone)
+    public bool TryGetTimeZone([NotNullWhen(true)] out TimeZoneInfo? timeZone)
+        => TimeZoneInfo.TryFindSystemTimeZoneById(Value, out timeZone);
+
+    /// <summary>
+    /// Tries to create a new instance if <paramref name="value"/> satisfies <see cref="IsValidFormat"/>.
+    /// </summary>
+    /// <param name="value">The value to validate and wrap.</param>
+    /// <param name="result">
+    /// When this method returns, contains the created instance if the value is valid;
+    /// otherwise, <see langword="null"/>.
+    /// </param>
+    /// <returns><see langword="true"/> if the value is non-null and passes <see cref="IsValidFormat"/>; otherwise, <see langword="false"/>.</returns>
+    public static bool TryCreate(string? value, [NotNullWhen(true)] out TimeZoneId? result)
     {
-        try
+        if (value is null)
         {
-            timeZone = TimeZoneInfo.FindSystemTimeZoneById(Value);
-            return true;
-        }
-        catch
-        {
-            timeZone = null;
+            result = null;
             return false;
         }
+
+        TimeZoneId candidate = new(value);
+        result = candidate.IsValidFormat() ? candidate : null;
+        return result is not null;
     }
 }

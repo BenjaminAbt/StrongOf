@@ -26,6 +26,9 @@ public static class TestHostFactory
 
         app.MapControllers();
         app.MapGet("/minimal/validate", (TestEmailAddress email) => Results.Text(email.Value)).WithStrongOfValidation();
+        app.MapGet("/minimal/plain", (string name) => Results.Text(name)).WithStrongOfValidation();
+        app.MapGet("/minimal/pair", (TestEmailAddress from, string subject, TestEmailAddress to) => Results.Text(subject))
+            .WithStrongOfValidation();
 
         await app.StartAsync(cancellationToken).ConfigureAwait(false);
 

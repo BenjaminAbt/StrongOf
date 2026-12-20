@@ -54,6 +54,7 @@ For most applications, passing the StrongOf model types directly is the simplest
 
 ```csharp
 using StrongOf.AspNetCore.Mvc;
+using StrongOf.Domains.Networking;
 
 // Program.cs
 builder.Services.AddControllers(options =>
@@ -73,20 +74,24 @@ builder.Services.AddControllers(options =>
 
 The explicit `Dictionary<Type, Type>` overload remains available when you need full manual control.
 
+The binder treats missing or blank input as absent. When a nonblank value fails to parse, the
+binder adds an error to `ModelState` under the field name.
+
 ### Custom Binders
 
-Extend `StrongOfBinder` to add custom parsing logic:
+For a GUID-backed `UserId`, this binder accepts only the 32-digit hexadecimal `N` format.
 
 ```csharp
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using StrongOf.AspNetCore.Mvc;
 
-public sealed class MyUserIdBinder : StrongOfBinder
+public sealed class CompactUserIdBinder : StrongOfBinder
 {
     public override bool TryHandle(string value, out ModelBindingResult result)
     {
-        if (StrongGuid<UserId>.TryParse(value, out UserId? id))
+        if (Guid.TryParseExact(value, "N", out Guid id))
         {
-            result = ModelBindingResult.Success(id);
+            result = ModelBindingResult.Success(new UserId(id));
             return true;
         }
         result = ModelBindingResult.Failed();
@@ -95,22 +100,36 @@ public sealed class MyUserIdBinder : StrongOfBinder
 }
 ```
 
+Register the custom binder through the explicit mapping overload.
+
+```csharp
+using StrongOf.AspNetCore.Mvc;
+
+builder.Services.AddControllers(options =>
+    options.AddStrongOfModelBinderProvider(new Dictionary<Type, Type>
+    {
+        [typeof(UserId)] = typeof(CompactUserIdBinder)
+    }));
+```
+
 ## Minimal APIs (`StrongOf.AspNetCore.MinimalApis`)
 
 All strong types implement `IParsable<TSelf>` and work as route/query parameters in Minimal APIs out of the box.
 
-Use the validation filter to automatically validate `IValidatable` parameters:
+Add the validation filter to enforce domain rules after binding.
 
 ```csharp
 using StrongOf.AspNetCore.MinimalApis;
+using StrongOf.Domains.Networking;
 
-// Strong types work as route parameters out of the box
-app.MapGet("/users/{id}", (UserId id) => Results.Ok(id));
-
-// Register the endpoint filter for automatic validation of IValidatable types
-app.MapPost("/users", (EmailAddress email) => Results.Ok(email))
+app.MapGet("/users/{id}", (UserId id) => Results.Ok(id.Value));
+app.MapGet("/users", (EmailAddress email) => Results.Text(email.Value))
    .WithStrongOfValidation();
 ```
+
+`WithStrongOfValidation()` inspects the handler signature at startup. It skips handlers without
+`IValidatable` parameters. If validation fails, the handler does not run. The HTTP 400 response
+includes all format errors keyed by parameter name, such as `errors.email`.
 
 ## OpenAPI Schema Transformer (`StrongOf.AspNetCore.OpenApi`)
 
@@ -142,7 +161,11 @@ builder.Services.AddOpenApi(options =>
 | `StrongChar<T>` | `string` | - |
 | `StrongDateTime<T>` | `string` | `date-time` |
 | `StrongDateTimeOffset<T>` | `string` | `date-time` |
-| `StrongTimeSpan<T>` | `string` | `duration` |
+| `StrongTimeSpan<T>` | `string` | `date-span` |
+
+`StrongChar` sets both length limits to 1. `StrongTimeSpan` uses the constant `c` format, for example `"1.02:03:04"`.
+The transformer describes `int`, `long` and `decimal` as numeric types. If your API uses `StrongOf.Json`,
+its converters write these values as quoted strings. Adjust the schemas if clients require an exact match.
 
 Mapping is resolved via the `IStrong*` marker interfaces, so custom strong types are covered automatically without additional registration.
 

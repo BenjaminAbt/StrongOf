@@ -33,13 +33,13 @@ namespace StrongOf;
 /// }
 ///
 /// // Create instances
-/// var isActive = new IsActive(true);          // Fastest
-/// var isActive = IsActive.From(true);         // For generic scenarios
+/// IsActive isActive = new(true);          // Fastest
+/// IsActive isActive = IsActive.From(true);         // For generic scenarios
 /// </code>
 /// </example>
 /// <param name="Value">The underlying <see cref="bool"/> value.</param>
 public abstract partial class StrongBoolean<TStrong>(bool Value)
-        : StrongOf<bool, TStrong>(Value), IEquatable<TStrong>, IStrongBoolean,
+        : StrongOf<bool, TStrong>(Value), IComparable, IComparable<TStrong>, IEquatable<TStrong>, IStrongBoolean,
           IParsable<TStrong>, ISpanParsable<TStrong>
     where TStrong : StrongBoolean<TStrong>, IStrongOf<bool, TStrong>
 {
@@ -49,25 +49,65 @@ public abstract partial class StrongBoolean<TStrong>(bool Value)
     /// <returns>The underlying <see cref="bool"/> value.</returns>
     /// <example>
     /// <code>
-    /// var isActive = new IsActive(true);
+    /// IsActive isActive = new(true);
     /// bool rawValue = isActive.AsBool(); // true
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool AsBool() => Value;
+
+    /// <summary>
+    /// Compares the current instance with another object of the same type (<c>false</c> precedes <c>true</c>).
+    /// </summary>
+    /// <param name="other">An object to compare with this instance.</param>
+    /// <returns>
+    /// A negative value if this instance precedes <paramref name="other"/>;
+    /// zero if they are equal;
+    /// a positive value if this instance follows <paramref name="other"/> or <paramref name="other"/> is <c>null</c>.
+    /// </returns>
+    /// <exception cref="ArgumentException">
+    /// <paramref name="other"/> is not of type <typeparamref name="TStrong"/>.
+    /// </exception>
+    public int CompareTo(object? other)
+    {
+        if (other is null)
+        {
+            return 1;
+        }
+
+        if (other is TStrong otherStrong)
+        {
+            return Value.CompareTo(otherStrong.Value);
+        }
+
+        throw new ArgumentException($"Object is not a {typeof(TStrong)}", nameof(other));
+    }
+
+    /// <summary>
+    /// Compares the current instance with another strong type of the same kind (<c>false</c> precedes <c>true</c>).
+    /// </summary>
+    /// <param name="other">The strong type to compare with this instance.</param>
+    /// <returns>
+    /// A negative value if this instance precedes <paramref name="other"/>;
+    /// zero if they are equal;
+    /// a positive value if this instance follows <paramref name="other"/> or <paramref name="other"/> is <c>null</c>.
+    /// </returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public int CompareTo(TStrong? other)
+        => other is null ? 1 : Value.CompareTo(other.Value);
 
     /// <summary>
     /// Determines whether the underlying value is <c>true</c>.
     /// </summary>
     /// <returns><c>true</c> if the underlying value is <c>true</c>; otherwise, <c>false</c>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsTrue() => Value;
 
     /// <summary>
     /// Determines whether the underlying value is <c>false</c>.
     /// </summary>
     /// <returns><c>true</c> if the underlying value is <c>false</c>; otherwise, <c>false</c>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsFalse() => !Value;
 
     /// <summary>
@@ -79,7 +119,7 @@ public abstract partial class StrongBoolean<TStrong>(bool Value)
     /// otherwise, <c>null</c>.
     /// </returns>
     [return: NotNullIfNotNull(nameof(value))]
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static TStrong? FromNullable(bool? value)
     {
         if (value.HasValue)
@@ -97,7 +137,7 @@ public abstract partial class StrongBoolean<TStrong>(bool Value)
     /// <returns>
     /// <c>true</c> if the specified instance is equal to the current instance; otherwise, <c>false</c>.
     /// </returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool Equals(TStrong? other)
     {
         if (other is null)
@@ -115,7 +155,7 @@ public abstract partial class StrongBoolean<TStrong>(bool Value)
     /// <returns>
     /// <c>true</c> if the specified object is equal to the current instance; otherwise, <c>false</c>.
     /// </returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public override bool Equals(object? obj)
         => obj is TStrong other && Equals(other);
 
@@ -123,7 +163,7 @@ public abstract partial class StrongBoolean<TStrong>(bool Value)
     /// Returns a hash code for this instance.
     /// </summary>
     /// <returns>A hash code for this instance.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public override int GetHashCode()
         => Value.GetHashCode();
 
@@ -136,7 +176,7 @@ public abstract partial class StrongBoolean<TStrong>(bool Value)
     /// otherwise, <c>null</c>.
     /// </param>
     /// <returns><c>true</c> if parsing succeeded; otherwise, <c>false</c>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool TryParse(ReadOnlySpan<char> content, [NotNullWhen(true)] out TStrong? strong)
     {
         if (bool.TryParse(content, out bool value))
@@ -159,7 +199,7 @@ public abstract partial class StrongBoolean<TStrong>(bool Value)
     /// <returns>A new instance of <typeparamref name="TStrong"/>.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="s"/> is <c>null</c>.</exception>
     /// <exception cref="FormatException"><paramref name="s"/> is not a valid boolean.</exception>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static TStrong Parse(string s, IFormatProvider? provider)
     {
         ArgumentNullException.ThrowIfNull(s);
@@ -173,7 +213,7 @@ public abstract partial class StrongBoolean<TStrong>(bool Value)
     /// <param name="provider">An optional format provider (unused for boolean parsing).</param>
     /// <param name="result">When this method returns, contains the parsed strong type if successful; otherwise, <c>null</c>.</param>
     /// <returns><c>true</c> if parsing succeeded; otherwise, <c>false</c>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool TryParse([NotNullWhen(true)] string? s, IFormatProvider? provider, [MaybeNullWhen(false)] out TStrong result)
     {
         if (s is not null && bool.TryParse(s, out bool value))
@@ -195,7 +235,7 @@ public abstract partial class StrongBoolean<TStrong>(bool Value)
     /// <param name="provider">An optional format provider (unused for boolean parsing).</param>
     /// <returns>A new instance of <typeparamref name="TStrong"/>.</returns>
     /// <exception cref="FormatException">The span is not a valid boolean.</exception>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static TStrong Parse(ReadOnlySpan<char> s, IFormatProvider? provider)
         => From(bool.Parse(s));
 
@@ -206,7 +246,7 @@ public abstract partial class StrongBoolean<TStrong>(bool Value)
     /// <param name="provider">An optional format provider (unused for boolean parsing).</param>
     /// <param name="result">When this method returns, contains the parsed strong type if successful; otherwise, <c>null</c>.</param>
     /// <returns><c>true</c> if parsing succeeded; otherwise, <c>false</c>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool TryParse(ReadOnlySpan<char> s, IFormatProvider? provider, [MaybeNullWhen(false)] out TStrong result)
     {
         if (bool.TryParse(s, out bool value))

@@ -56,8 +56,13 @@ public static class StrongStringValidators
     /// <returns>The rule builder options.</returns>
     public static IRuleBuilderOptions<T, TStrong?> IsRegexMatch<T, TStrong>(this IRuleBuilder<T, TStrong?> rule, Regex regex)
         where TStrong : StrongString<TStrong>, IStrongOf<string, TStrong>
+    {
+        // Fail at rule definition instead of with a NullReferenceException during validation.
+        ArgumentNullException.ThrowIfNull(regex);
+
         // Delegate regex timeout and culture behavior to the caller-provided Regex instance.
-        => rule.Must(content => content?.Value is not null && regex.IsMatch(content.Value));
+        return rule.Must(content => content?.Value is not null && regex.IsMatch(content.Value));
+    }
 
     /// <summary>
     /// Validates that the strong string is equal to another strong string specified by an accessor.
@@ -129,6 +134,9 @@ public static class StrongStringValidators
     public static IRuleBuilderOptionsConditions<T, TStrong?> AllowedChars<T, TStrong>(this IRuleBuilder<T, TStrong?> rule, ICollection<char> chars, string messagePattern, IFormatProvider? formatProvider = null)
         where TStrong : StrongString<TStrong>, IStrongOf<string, TStrong>
     {
+        ArgumentNullException.ThrowIfNull(chars);
+        ArgumentNullException.ThrowIfNull(messagePattern);
+
         return rule.Custom((topic, context) =>
         {
             if (topic is TStrong strong && strong.IsEmpty() is false)

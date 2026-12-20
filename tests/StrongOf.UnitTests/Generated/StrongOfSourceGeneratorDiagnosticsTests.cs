@@ -188,11 +188,98 @@ public sealed class StrongOfSourceGeneratorDiagnosticsTests
     [InlineData("public class Parent { [StrongGuid] public partial class Id; }", "STRONG002")]
     [InlineData("[Strong<short>] public partial class Id;", "STRONG003")]
     [InlineData("[Strong<int[]>] public partial class Id;", "STRONG003")]
+    [InlineData("[Strong<System.Nullable<int>>] public partial class Id;", "STRONG003")]
+    [InlineData("public class Outer { public class Guid; } [Strong<Outer.Guid>] public partial class Id;", "STRONG003")]
+    [InlineData("public class Guid; [Strong<Guid>] public partial class Id;", "STRONG003")]
+    [InlineData("namespace Other.System { public class Guid; } [Strong<Other.System.Guid>] public partial class Id;", "STRONG003")]
     [InlineData("[Strong(typeof(short))] public partial class Id;", "STRONG003")]
+    [InlineData("[StrongGuid] public partial record Id;", "STRONG006")]
+    [InlineData("[StrongGuid] public static partial class Id;", "STRONG006")]
+    [InlineData("[StrongGuid] public abstract partial class Id;", "STRONG006")]
+    [InlineData("[StrongGuid] file partial class Id;", "STRONG006")]
     public void InvalidDeclarationReportsSpecificDiagnostic(string declaration, string expectedId)
     {
         ImmutableArray<Diagnostic> diagnostics = RunGenerator("using StrongOf.SourceGeneration; " + declaration);
         Assert.Contains(diagnostics, d => string.Equals(d.Id, expectedId, StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData("[Strong<Gud>] public partial class Id;")]
+    [InlineData("[Strong(typeof(Gud))] public partial class Id;")]
+    public void UnresolvedTargetTypeReportsOnlyCompilerError(string declaration)
+    {
+        ImmutableArray<Diagnostic> diagnostics = RunGenerator("using StrongOf.SourceGeneration; " + declaration);
+
+        Assert.Contains(diagnostics, static d => string.Equals(d.Id, "CS0246", StringComparison.Ordinal));
+        Assert.DoesNotContain(diagnostics, static d => string.Equals(d.Id, "STRONG003", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void KeywordIdentifiersAreEscapedInGeneratedSource()
+    {
+        string source = """
+            using StrongOf.SourceGeneration;
+            namespace @event.Ids;
+            [StrongGuid]
+            public partial class @class;
+            public static class Consumer
+            {
+                public static @class Wrap(System.Guid value) => @class.Create(value);
+            }
+            """;
+
+        Assert.DoesNotContain(RunGenerator(source), static d => d.Severity == DiagnosticSeverity.Error);
+    }
+
+    [Fact]
+    public void TypeNamesDifferingOnlyInCaseGenerateSeparateFiles()
+    {
+        string source = """
+            using StrongOf.SourceGeneration;
+            namespace Demo;
+            [StrongGuid]
+            public partial class UserId;
+            [StrongInt32]
+            public partial class USERID;
+            public static class Consumer
+            {
+                public static (UserId, USERID) Wrap(System.Guid id, int number) => (UserId.Create(id), USERID.Create(number));
+            }
+            """;
+
+        Assert.DoesNotContain(RunGenerator(source), static d => d.Severity == DiagnosticSeverity.Error);
+    }
+
+    [Fact]
+    public void SimilarAttributeNamesDoNotConflictWithMarkers()
+    {
+        const string source = """
+            using StrongOf.SourceGeneration;
+            namespace StrongOf.SourceGeneration
+            {
+                public class Outer { public class StrongInt32Attribute : System.Attribute; }
+            }
+            namespace Other.SourceGeneration { public class StrongInt32Attribute : System.Attribute; }
+            namespace Other.StrongOf.SourceGeneration { public class StrongInt32Attribute : System.Attribute; }
+            [Outer.StrongInt32, Other.SourceGeneration.StrongInt32, Other.StrongOf.SourceGeneration.StrongInt32, StrongGuid]
+            public partial class Id;
+            """;
+
+        Assert.DoesNotContain(RunGenerator(source), static d => d.Severity == DiagnosticSeverity.Error);
+    }
+
+    [Fact]
+    public void MissingAttributeDoesNotPreventValidMarkerGeneration()
+    {
+        const string source = """
+            using StrongOf.SourceGeneration;
+            [Missing, StrongGuid] public partial class Id;
+            public static class Consumer { public static Id New() => Id.Create(System.Guid.Empty); }
+            """;
+
+        ImmutableArray<Diagnostic> diagnostics = RunGenerator(source);
+        Assert.Contains(diagnostics, static d => string.Equals(d.Id, "CS0246", StringComparison.Ordinal));
+        Assert.DoesNotContain(diagnostics, static d => d.Id is "STRONG004" or "CS0117" or "CS8785");
     }
 
     [Fact]

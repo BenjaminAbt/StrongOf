@@ -53,6 +53,18 @@ public class StrongInt64JsonConverterTests
     }
 
     [Fact]
+    public void NumericTokenPreservesPrecisionAndWritesInvariantString()
+    {
+        _options.Converters.Add(_converter);
+        TestInt64Of? value = JsonSerializer.Deserialize<TestInt64Of>("-9223372036854775808", _options);
+        Assert.NotNull(value);
+        Assert.Equal("\"-9223372036854775808\"", JsonSerializer.Serialize(value, _options));
+        Assert.Null(JsonSerializer.Deserialize<TestInt64Of>("9223372036854775808", _options));
+        Assert.Null(JsonSerializer.Deserialize<TestInt64Of>("\"\\u0078\"", _options));
+        Assert.Equal(42, JsonSerializer.Deserialize<TestInt64Of>("\"\\u00342\"", _options)!.Value);
+    }
+
+    [Fact]
     public void EmptyJsonStringProducesNull()
     {
         _options.Converters.Add(_converter);

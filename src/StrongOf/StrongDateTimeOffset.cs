@@ -39,15 +39,15 @@ namespace StrongOf;
 /// }
 ///
 /// // Create instances
-/// var createdAt = new CreatedAt(DateTimeOffset.UtcNow);         // Fastest
-/// var createdAt = CreatedAt.From(DateTimeOffset.UtcNow);        // For generic scenarios
-/// var createdAt = CreatedAt.FromIso8601("2024-01-15T10:30:00+00:00"); // From ISO 8601 string
+/// CreatedAt createdAt = new(DateTimeOffset.UtcNow);         // Fastest
+/// CreatedAt createdAt = CreatedAt.From(DateTimeOffset.UtcNow);        // For generic scenarios
+/// CreatedAt createdAt = CreatedAt.FromIso8601("2024-01-15T10:30:00+00:00"); // From ISO 8601 string
 /// </code>
 /// </example>
 /// <param name="Value">The underlying <see cref="DateTimeOffset"/> value.</param>
 public abstract partial class StrongDateTimeOffset<TStrong>(DateTimeOffset Value)
         : StrongOf<DateTimeOffset, TStrong>(Value), IComparable, IComparable<TStrong>, IEquatable<TStrong>, IStrongDateTimeOffset,
-          IParsable<TStrong>, ISpanParsable<TStrong>, IFormattable,
+          IParsable<TStrong>, ISpanParsable<TStrong>, IFormattable, ISpanFormattable,
           IUtf8SpanFormattable
     where TStrong : StrongDateTimeOffset<TStrong>, IStrongOf<DateTimeOffset, TStrong>
 {
@@ -63,11 +63,11 @@ public abstract partial class StrongDateTimeOffset<TStrong>(DateTimeOffset Value
     /// <returns>The underlying <see cref="DateTimeOffset"/> value.</returns>
     /// <example>
     /// <code>
-    /// var createdAt = new CreatedAt(DateTimeOffset.UtcNow);
+    /// CreatedAt createdAt = new(DateTimeOffset.UtcNow);
     /// DateTimeOffset rawValue = createdAt.AsDateTimeOffset();
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public DateTimeOffset AsDateTimeOffset() => Value;
 
     /// <summary>
@@ -76,11 +76,11 @@ public abstract partial class StrongDateTimeOffset<TStrong>(DateTimeOffset Value
     /// <returns>The local <see cref="DateTime"/> value.</returns>
     /// <example>
     /// <code>
-    /// var createdAt = new CreatedAt(DateTimeOffset.UtcNow);
+    /// CreatedAt createdAt = new(DateTimeOffset.UtcNow);
     /// DateTime localTime = createdAt.AsDateTime();
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public DateTime AsDateTime() => Value.DateTime;
 
     /// <summary>
@@ -89,11 +89,11 @@ public abstract partial class StrongDateTimeOffset<TStrong>(DateTimeOffset Value
     /// <returns>The UTC <see cref="DateTime"/> value.</returns>
     /// <example>
     /// <code>
-    /// var createdAt = new CreatedAt(DateTimeOffset.Now);
+    /// CreatedAt createdAt = new(DateTimeOffset.Now);
     /// DateTime utcTime = createdAt.AsDateTimeUtc();
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public DateTime AsDateTimeUtc() => Value.UtcDateTime;
 
     /// <summary>
@@ -102,11 +102,11 @@ public abstract partial class StrongDateTimeOffset<TStrong>(DateTimeOffset Value
     /// <returns>A <see cref="DateOnly"/> representing the date portion.</returns>
     /// <example>
     /// <code>
-    /// var createdAt = new CreatedAt(DateTimeOffset.UtcNow);
+    /// CreatedAt createdAt = new(DateTimeOffset.UtcNow);
     /// DateOnly date = createdAt.AsDate();
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public DateOnly AsDate() => DateOnly.FromDateTime(Value.Date);
 
     /// <summary>
@@ -115,11 +115,11 @@ public abstract partial class StrongDateTimeOffset<TStrong>(DateTimeOffset Value
     /// <returns>A <see cref="TimeOnly"/> representing the time portion.</returns>
     /// <example>
     /// <code>
-    /// var createdAt = new CreatedAt(DateTimeOffset.UtcNow);
+    /// CreatedAt createdAt = new(DateTimeOffset.UtcNow);
     /// TimeOnly time = createdAt.AsTime();
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public TimeOnly AsTime() => TimeOnly.FromDateTime(Value.DateTime);
 
     /// <summary>
@@ -137,7 +137,7 @@ public abstract partial class StrongDateTimeOffset<TStrong>(DateTimeOffset Value
     /// </code>
     /// </example>
     [return: NotNullIfNotNull(nameof(value))]
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static TStrong? FromNullable(DateTimeOffset? value)
     {
         if (value.HasValue)
@@ -160,10 +160,10 @@ public abstract partial class StrongDateTimeOffset<TStrong>(DateTimeOffset Value
     /// <exception cref="FormatException">The string is not in a valid ISO 8601 format.</exception>
     /// <example>
     /// <code>
-    /// var createdAt = CreatedAt.FromIso8601("2024-01-15T10:30:00+00:00");
+    /// CreatedAt createdAt = CreatedAt.FromIso8601("2024-01-15T10:30:00+00:00");
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static TStrong FromIso8601(string value)
         => From(DateTimeOffset.ParseExact(value, s_iso8601Formats, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal));
 
@@ -180,7 +180,7 @@ public abstract partial class StrongDateTimeOffset<TStrong>(DateTimeOffset Value
     /// <exception cref="ArgumentException">
     /// <paramref name="other"/> is not of type <typeparamref name="TStrong"/>.
     /// </exception>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public int CompareTo(object? other)
     {
         if (other is null)
@@ -205,7 +205,7 @@ public abstract partial class StrongDateTimeOffset<TStrong>(DateTimeOffset Value
     /// zero if they are equal;
     /// a positive value if this instance follows <paramref name="other"/>.
     /// </returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public int CompareTo(TStrong? other)
     {
         if (other is null)
@@ -225,12 +225,12 @@ public abstract partial class StrongDateTimeOffset<TStrong>(DateTimeOffset Value
     /// </returns>
     /// <example>
     /// <code>
-    /// var created1 = new CreatedAt(new DateTimeOffset(2024, 1, 15, 0, 0, 0, TimeSpan.Zero));
-    /// var created2 = new CreatedAt(new DateTimeOffset(2024, 1, 15, 0, 0, 0, TimeSpan.Zero));
+    /// CreatedAt created1 = new(new DateTimeOffset(2024, 1, 15, 0, 0, 0, TimeSpan.Zero));
+    /// CreatedAt created2 = new(new DateTimeOffset(2024, 1, 15, 0, 0, 0, TimeSpan.Zero));
     /// bool areEqual = created1.Equals(created2); // true
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool Equals(TStrong? other)
     {
         if (other is null)
@@ -248,7 +248,7 @@ public abstract partial class StrongDateTimeOffset<TStrong>(DateTimeOffset Value
     /// <returns>
     /// <c>true</c> if the specified object is equal to the current instance; otherwise, <c>false</c>.
     /// </returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public override bool Equals(object? obj)
         => obj is TStrong other && Equals(other);
 
@@ -256,7 +256,7 @@ public abstract partial class StrongDateTimeOffset<TStrong>(DateTimeOffset Value
     /// Returns a hash code for this instance.
     /// </summary>
     /// <returns>A hash code for this instance.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public override int GetHashCode()
         => Value.GetHashCode();
 
@@ -277,7 +277,7 @@ public abstract partial class StrongDateTimeOffset<TStrong>(DateTimeOffset Value
     /// }
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool TryParseIso8601(ReadOnlySpan<char> content, [NotNullWhen(true)] out TStrong? strong)
     {
         if (DateTimeOffset.TryParseExact(content, s_iso8601Formats, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out DateTimeOffset value))
@@ -310,7 +310,7 @@ public abstract partial class StrongDateTimeOffset<TStrong>(DateTimeOffset Value
     /// }
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool TryParseExact(ReadOnlySpan<char> content, string format, IFormatProvider? provider, DateTimeStyles dateTimeStyles, [NotNullWhen(true)] out TStrong? strong)
     {
         if (DateTimeOffset.TryParseExact(content, format, provider, dateTimeStyles, out DateTimeOffset value))
@@ -341,7 +341,7 @@ public abstract partial class StrongDateTimeOffset<TStrong>(DateTimeOffset Value
     /// }
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool TryParse(ReadOnlySpan<char> content, [NotNullWhen(true)] out TStrong? strong, IFormatProvider? formatProvider = null)
     {
         if (DateTimeOffset.TryParse(content, formatProvider, out DateTimeOffset value))
@@ -364,7 +364,7 @@ public abstract partial class StrongDateTimeOffset<TStrong>(DateTimeOffset Value
     /// otherwise, <c>null</c>.
     /// </param>
     /// <returns><c>true</c> if parsing succeeded; otherwise, <c>false</c>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool TryParse(ReadOnlySpan<char> content, IFormatProvider? provider, [NotNullWhen(true)] out TStrong? strong)
     {
         if (DateTimeOffset.TryParse(content, provider, out DateTimeOffset value))
@@ -388,7 +388,7 @@ public abstract partial class StrongDateTimeOffset<TStrong>(DateTimeOffset Value
     /// otherwise, <c>null</c>.
     /// </param>
     /// <returns><c>true</c> if parsing succeeded; otherwise, <c>false</c>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool TryParse(ReadOnlySpan<char> content, IFormatProvider? provider, DateTimeStyles dateTimeStyles, [NotNullWhen(true)] out TStrong? strong)
     {
         if (DateTimeOffset.TryParse(content, provider, dateTimeStyles, out DateTimeOffset value))
@@ -409,11 +409,11 @@ public abstract partial class StrongDateTimeOffset<TStrong>(DateTimeOffset Value
     /// <returns>The formatted string representation of the value.</returns>
     /// <example>
     /// <code>
-    /// var createdAt = new CreatedAt(DateTimeOffset.UtcNow);
+    /// CreatedAt createdAt = new(DateTimeOffset.UtcNow);
     /// string formatted = createdAt.ToString("yyyy-MM-dd HH:mm:ss zzz"); // "2024-01-15 10:30:00 +00:00"
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public string ToString(string? format, IFormatProvider? provider) => Value.ToString(format, provider);
 
     // IParsable<TStrong>
@@ -426,7 +426,7 @@ public abstract partial class StrongDateTimeOffset<TStrong>(DateTimeOffset Value
     /// <returns>A new instance of <typeparamref name="TStrong"/>.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="s"/> is <c>null</c>.</exception>
     /// <exception cref="FormatException"><paramref name="s"/> is not a valid date/time offset.</exception>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static TStrong Parse(string s, IFormatProvider? provider)
     {
         ArgumentNullException.ThrowIfNull(s);
@@ -440,7 +440,7 @@ public abstract partial class StrongDateTimeOffset<TStrong>(DateTimeOffset Value
     /// <param name="provider">An optional format provider for culture-specific parsing.</param>
     /// <param name="result">When this method returns, contains the parsed strong type if successful; otherwise, <c>null</c>.</param>
     /// <returns><c>true</c> if parsing succeeded; otherwise, <c>false</c>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool TryParse([NotNullWhen(true)] string? s, IFormatProvider? provider, [MaybeNullWhen(false)] out TStrong result)
     {
         if (s is not null && DateTimeOffset.TryParse(s, provider, out DateTimeOffset value))
@@ -462,7 +462,7 @@ public abstract partial class StrongDateTimeOffset<TStrong>(DateTimeOffset Value
     /// <param name="provider">An optional format provider for culture-specific parsing.</param>
     /// <returns>A new instance of <typeparamref name="TStrong"/>.</returns>
     /// <exception cref="FormatException">The span is not a valid date/time offset.</exception>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static TStrong Parse(ReadOnlySpan<char> s, IFormatProvider? provider)
         => From(DateTimeOffset.Parse(s, provider));
 
@@ -472,11 +472,11 @@ public abstract partial class StrongDateTimeOffset<TStrong>(DateTimeOffset Value
     /// <returns>The ISO 8601 formatted string (e.g., "2024-01-15T10:30:00.0000000+00:00").</returns>
     /// <example>
     /// <code>
-    /// var createdAt = new CreatedAt(DateTimeOffset.UtcNow);
+    /// CreatedAt createdAt = new(DateTimeOffset.UtcNow);
     /// string iso8601 = createdAt.ToStringIso8601(); // "2024-01-15T10:30:00.0000000+00:00"
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public string ToStringIso8601() => Value.ToString("o", CultureInfo.InvariantCulture);
 
     // IUtf8SpanFormattable
@@ -489,7 +489,24 @@ public abstract partial class StrongDateTimeOffset<TStrong>(DateTimeOffset Value
     /// <param name="format">A standard or custom date/time format string.</param>
     /// <param name="provider">An object that provides culture-specific formatting information.</param>
     /// <returns><c>true</c> if the formatting was successful; otherwise, <c>false</c>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool TryFormat(Span<byte> utf8Destination, out int bytesWritten, ReadOnlySpan<char> format, IFormatProvider? provider)
-        => ((IUtf8SpanFormattable)Value).TryFormat(utf8Destination, out bytesWritten, format, provider);
+        => Value.TryFormat(utf8Destination, out bytesWritten, format, provider);
+
+    // ISpanFormattable
+
+    /// <summary>
+    /// Tries to format the underlying value into the provided span of characters.
+    /// </summary>
+    /// <param name="destination">The span in which to write this instance's value formatted as a span of characters.</param>
+    /// <param name="charsWritten">When this method returns, contains the number of characters that were written in <paramref name="destination"/>.</param>
+    /// <param name="format">A span containing the characters that represent a standard or custom format string.</param>
+    /// <param name="provider">An optional object that supplies culture-specific formatting information.</param>
+    /// <returns><c>true</c> if the formatting was successful; otherwise, <c>false</c>.</returns>
+    /// <remarks>
+    /// Enables allocation-free string interpolation (e.g. <c>$"{id}"</c>) and span-based formatting.
+    /// </remarks>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public bool TryFormat(Span<char> destination, out int charsWritten, ReadOnlySpan<char> format, IFormatProvider? provider)
+        => Value.TryFormat(destination, out charsWritten, format, provider);
 }

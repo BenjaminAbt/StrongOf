@@ -18,7 +18,7 @@ namespace StrongOf.Domains.Networking;
 /// </remarks>
 /// <example>
 /// <code>
-/// var ip = new IpAddress("192.168.1.1");
+/// IpAddress ip = new("192.168.1.1");
 /// bool isValid = ip.IsValidFormat();
 /// bool isV4 = ip.IsIPv4();
 /// </code>
@@ -34,13 +34,16 @@ public sealed partial class IpAddress : IValidatable
     /// <returns><c>true</c> if the IP address format is valid; otherwise, <c>false</c>.</returns>
     /// <example>
     /// <code>
-    /// var ip = new IpAddress("192.168.1.1");
+    /// IpAddress ip = new("192.168.1.1");
     /// bool isValid = ip.IsValidFormat(); // true
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsValidFormat()
-        => IPAddress.TryParse(Value, out _);
+        => IsValidAddress(Value);
+
+    private static bool IsValidAddress(string value)
+        => value.AsSpan().Contains(':') ? IPAddress.TryParse(value, out _) : IsDottedQuad(value);
 
     /// <summary>
     /// Determines whether the IP address is IPv4.
@@ -48,14 +51,13 @@ public sealed partial class IpAddress : IValidatable
     /// <returns><c>true</c> if the IP address is IPv4; otherwise, <c>false</c>.</returns>
     /// <example>
     /// <code>
-    /// var ip = new IpAddress("192.168.1.1");
+    /// IpAddress ip = new("192.168.1.1");
     /// bool isV4 = ip.IsIPv4(); // true
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsIPv4()
-        => IPAddress.TryParse(Value, out IPAddress? ip) &&
-           ip.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork;
+        => IsDottedQuad(Value);
 
     /// <summary>
     /// Determines whether the IP address is IPv6.
@@ -63,30 +65,29 @@ public sealed partial class IpAddress : IValidatable
     /// <returns><c>true</c> if the IP address is IPv6; otherwise, <c>false</c>.</returns>
     /// <example>
     /// <code>
-    /// var ip = new IpAddress("::1");
+    /// IpAddress ip = new("::1");
     /// bool isV6 = ip.IsIPv6(); // true
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsIPv6()
-        => IPAddress.TryParse(Value, out IPAddress? ip) &&
-           ip.AddressFamily == System.Net.Sockets.AddressFamily.InterNetworkV6;
+        => Value.AsSpan().Contains(':') && IPAddress.TryParse(Value, out _);
 
     /// <summary>
     /// Determines whether the IP address is a loopback address.
     /// </summary>
     /// <returns><c>true</c> if the IP address is a loopback address; otherwise, <c>false</c>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsLoopback()
-        => IPAddress.TryParse(Value, out IPAddress? ip) && IPAddress.IsLoopback(ip);
+        => TryParseStrict(Value, out IPAddress? ip) && IPAddress.IsLoopback(ip);
 
     /// <summary>
     /// Converts the IP address string to an <see cref="IPAddress"/> object.
     /// </summary>
     /// <returns>An <see cref="IPAddress"/> object, or <c>null</c> if the IP address is invalid.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IPAddress? ToIPAddress()
-        => IPAddress.TryParse(Value, out IPAddress? ip) ? ip : null;
+        => TryParseStrict(Value, out IPAddress? ip) ? ip : null;
     /// <summary>
     /// Tries to create a new instance if <paramref name="value"/> satisfies the format constraint.
     /// </summary>
@@ -96,19 +97,59 @@ public sealed partial class IpAddress : IValidatable
     /// otherwise, <see langword="null"/>.
     /// </param>
     /// <returns><see langword="true"/> if the value is non-null and passes <see cref="IsValidFormat"/>; otherwise, <see langword="false"/>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool TryCreate(string? value, [NotNullWhen(true)] out IpAddress? result)
     {
-        if (value is not null)
+        result = value is not null && IsValidAddress(value) ? new(value) : null;
+        return result is not null;
+    }
+
+    /// <summary>
+    /// Parses <paramref name="value"/> like <see cref="IPAddress.TryParse(string?, out IPAddress?)"/>, but accepts IPv4
+    /// only in dotted-quad decimal form. The legacy forms <c>1</c>, <c>127.1</c> and octal <c>010.0.0.1</c>
+    /// are rejected because they silently map to unexpected addresses.
+    /// </summary>
+    private static bool TryParseStrict(string value, [NotNullWhen(true)] out IPAddress? address)
+    {
+        if (!value.AsSpan().Contains(':') && !IsDottedQuad(value))
         {
-            IpAddress candidate = new(value);
-            if (candidate.IsValidFormat())
+            address = null;
+            return false;
+        }
+
+        return IPAddress.TryParse(value, out address);
+    }
+
+    private static bool IsDottedQuad(ReadOnlySpan<char> value)
+    {
+        int parts = 0;
+        foreach (Range range in value.Split('.'))
+        {
+            ReadOnlySpan<char> part = value[range];
+            if (++parts > 4
+                || part.Length is 0 or > 3
+                || (part.Length > 1 && part[0] == '0'))
             {
-                result = candidate;
-                return true;
+                return false;
+            }
+
+            int octet = 0;
+            foreach (char digit in part)
+            {
+                if (!char.IsAsciiDigit(digit))
+                {
+                    return false;
+                }
+
+                octet = (octet * 10) + (digit - '0');
+            }
+
+            if (octet > 255)
+            {
+                return false;
             }
         }
-        result = null;
-        return false;
+
+        return parts == 4;
     }
 }

@@ -16,7 +16,7 @@ namespace StrongOf.Domains.Identity;
 /// </remarks>
 /// <example>
 /// <code>
-/// var entityId = new EntityId(Guid.NewGuid());
+/// EntityId entityId = new(Guid.NewGuid());
 /// bool isEmpty = entityId.IsEmpty();
 /// </code>
 /// </example>
@@ -28,13 +28,13 @@ public sealed partial class EntityId
     /// <summary>
     /// Gets an empty <see cref="EntityId"/>.
     /// </summary>
-    public static new EntityId Empty => new(Guid.Empty);
+    public static new EntityId Empty => StrongGuid<EntityId>.Empty();
 
     /// <summary>
     /// Determines whether the entity ID has a value (not empty).
     /// </summary>
     /// <returns><c>true</c> if the entity ID has a value; otherwise, <c>false</c>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool HasValue()
         => Value != Guid.Empty;
 
@@ -44,11 +44,16 @@ public sealed partial class EntityId
     /// <returns>The short string representation.</returns>
     /// <example>
     /// <code>
-    /// var entityId = new EntityId(Guid.Parse("12345678-1234-1234-1234-123456789012"));
+    /// EntityId entityId = new(Guid.Parse("12345678-1234-1234-1234-123456789012"));
     /// string shortId = entityId.ToShortString(); // "12345678"
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public string ToShortString()
-        => Value.ToString("N")[..8];
+    {
+        // Format into a stack buffer so only the 8-character result is allocated.
+        Span<char> buffer = stackalloc char[32];
+        Value.TryFormat(buffer, out _, "N");
+        return new string(buffer[..8]);
+    }
 }

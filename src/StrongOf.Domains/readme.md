@@ -56,11 +56,17 @@ global using StrongOf.Domains.Software;
 - **Safe factory** via `TryCreate(string?, out T?)` - returns `false` instead of creating an invalid instance
 - **Range validation** via `IsValidRange()` for numeric and geographic types
 - **Conversion helpers** e.g. `ToMeters()`, `ToFahrenheit()`, `ToKelvin()`, `ToCultureInfo()`, `TryGetTimeZone()`
-- **Case-insensitive equality** for `CountryCode`, `CurrencyCode`, `LanguageCode`, `Locale`, `FileExtension`, `MimeType`, `HostName`, `MacAddress`
+- **Case-insensitive equality, hashing and ordering** for `CountryCode`, `CurrencyCode`, `LanguageCode`, `Locale`, `FileExtension`, `MimeType`, `HostName` and `MacAddress`
 
 ## Usage
 
 ```csharp
+using StrongOf.Domains.Finance;
+using StrongOf.Domains.Geography;
+using StrongOf.Domains.Measurement;
+using StrongOf.Domains.Networking;
+using StrongOf.Domains.Postal;
+
 // Create domain objects
 EmailAddress email = new("user@example.com");
 bool isValidEmail = email.IsValidFormat();
@@ -76,6 +82,22 @@ bool inRange = berlin.IsValidRange();
 // Temperature conversion
 TemperatureCelsius temp = new(100m);
 decimal fahrenheit = temp.ToFahrenheit(); // 212
+```
+
+## Validation and comparison
+
+Constructors and `From` preserve the supplied value. Use `TryCreate` to validate text input.
+
+- `IpAddress` requires four decimal octets for IPv4. Short forms such as `127.1` and leading zeros such as `010.0.0.1` are rejected.
+- `MacAddress` accepts 12 hexadecimal digits or six pairs joined consistently by `:` or `-`. All three forms identify the same address in `HashSet<MacAddress>` and `SortedSet<MacAddress>`. `GetNormalized()` returns uppercase pairs separated by colons for valid input.
+- `Iban.TryCreate` checks the structure. Use `IsValidChecksum()` for the separate mod-97 check.
+
+```csharp
+using StrongOf.Domains.Finance;
+
+string input = "DE89 3704 0044 0532 0130 00";
+bool valid = Iban.TryCreate(input, out Iban? iban) && iban.IsValidChecksum();
+Console.WriteLine(valid); // True
 ```
 
 ## Installation

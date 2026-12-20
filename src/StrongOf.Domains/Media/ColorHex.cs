@@ -29,14 +29,14 @@ namespace StrongOf.Domains.Media;
 [StrongString]
 public sealed partial class ColorHex : IValidatable
 {
-    [GeneratedRegex(@"^#?[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$", RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 1000)]
+    [GeneratedRegex(@"\A#?[0-9A-Fa-f]{6}(?:[0-9A-Fa-f]{2})?\z", RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 1000)]
     private static partial Regex ColorHexRegex();
 
     /// <summary>
     /// Determines whether the hex color has a valid format.
     /// </summary>
     /// <returns><see langword="true"/> if the value matches <c>#RRGGBB</c> or <c>#RRGGBBAA</c> (with or without <c>#</c>); otherwise, <see langword="false"/>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsValidFormat()
         => !string.IsNullOrWhiteSpace(Value) && ColorHexRegex().IsMatch(Value);
 
@@ -44,7 +44,7 @@ public sealed partial class ColorHex : IValidatable
     /// Normalizes the color to uppercase and ensures a leading <c>#</c>.
     /// </summary>
     /// <returns>The color in uppercase with a leading <c>#</c>, e.g. <c>"#FF5733"</c>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public string Normalize()
     {
         string normalized = Value.StartsWith("#", StringComparison.Ordinal) ? Value : "#" + Value;
@@ -59,7 +59,7 @@ public sealed partial class ColorHex : IValidatable
     /// otherwise, <see langword="null"/>.
     /// </param>
     /// <returns><see langword="true"/> if the value is non-null and passes <see cref="IsValidFormat"/>; otherwise, <see langword="false"/>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool TryCreate(string? value, [NotNullWhen(true)] out ColorHex? result)
     {
         if (value is not null)

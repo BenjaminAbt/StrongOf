@@ -20,7 +20,7 @@ namespace StrongOf.Domains.Media;
 /// </remarks>
 /// <example>
 /// <code>
-/// var isbn = new Isbn("978-0-306-40615-7");
+/// Isbn isbn = new("978-0-306-40615-7");
 /// bool isValid = isbn.IsValidFormat();
 /// bool is13 = isbn.IsIsbn13();
 /// </code>
@@ -33,42 +33,60 @@ public sealed partial class Isbn : IValidatable
     /// <summary>
     /// Regular expression for ISBN-10.
     /// </summary>
-    [GeneratedRegex(@"^(?:\d[\ |-]?){9}[\d|X]$", RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 500)]
+    [GeneratedRegex(@"\A(?:[0-9][ -]?){9}[0-9Xx]\z", RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 500)]
     private static partial Regex Isbn10Regex();
 
     /// <summary>
     /// Regular expression for ISBN-13.
     /// </summary>
-    [GeneratedRegex(@"^(?:97[89][\ |-]?)(?:\d[\ |-]?){9}\d$", RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 500)]
+    [GeneratedRegex(@"\A97[89][ -]?(?:[0-9][ -]?){9}[0-9]\z", RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 500)]
     private static partial Regex Isbn13Regex();
 
     /// <summary>
     /// Validates whether the value matches ISBN-10 or ISBN-13 format.
     /// </summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsValidFormat()
         => !string.IsNullOrWhiteSpace(Value) && (Isbn10Regex().IsMatch(Value) || Isbn13Regex().IsMatch(Value));
 
     /// <summary>
     /// Determines whether this is an ISBN-13 number.
     /// </summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsIsbn13()
         => !string.IsNullOrWhiteSpace(Value) && Isbn13Regex().IsMatch(Value);
 
     /// <summary>
     /// Determines whether this is an ISBN-10 number.
     /// </summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsIsbn10()
         => !string.IsNullOrWhiteSpace(Value) && Isbn10Regex().IsMatch(Value);
 
     /// <summary>
     /// Returns the ISBN with all hyphens and spaces removed.
     /// </summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public string ToNormalizedString()
-        => Value.Replace("-", "").Replace(" ", "");
+    {
+        ReadOnlySpan<char> chars = Value.AsSpan();
+        if (!chars.ContainsAny(' ', '-'))
+        {
+            return Value;
+        }
+
+        Span<char> buffer = chars.Length <= 64 ? stackalloc char[chars.Length] : new char[chars.Length];
+        int length = 0;
+        foreach (char c in chars)
+        {
+            if (c is not (' ' or '-'))
+            {
+                buffer[length++] = c;
+            }
+        }
+
+        return new string(buffer[..length]);
+    }
     /// <summary>
     /// Tries to create a new instance if <paramref name="value"/> satisfies the format constraint.
     /// </summary>
@@ -78,7 +96,7 @@ public sealed partial class Isbn : IValidatable
     /// otherwise, <see langword="null"/>.
     /// </param>
     /// <returns><see langword="true"/> if the value is non-null and passes <see cref="IsValidFormat"/>; otherwise, <see langword="false"/>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool TryCreate(string? value, [NotNullWhen(true)] out Isbn? result)
     {
         if (value is not null)

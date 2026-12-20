@@ -1,9 +1,11 @@
 // Copyright © BEN ABT (https://benjamin-abt.com) - all rights reserved
 
-using System.Collections.Generic;
+using System.Collections.Immutable;
+using System.Globalization;
 using System.Text;
 using System.Threading;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Text;
 
@@ -24,6 +26,26 @@ public sealed class StrongOfGenerator : IIncrementalGenerator
     private const string GenericStrongAttributeName = "StrongAttribute`1";
     private const string TypeofStrongAttributeName = "StrongAttribute";
     private const string GeneratedFileSuffix = ".g.cs";
+    private const string GeneratorName = "StrongOf.SourceGenerators";
+
+    /// <summary>
+    /// Version written into <c>[GeneratedCode]</c>; fixed per generator build, so output stays deterministic.
+    /// </summary>
+    private static readonly string s_generatorVersion =
+        typeof(StrongOfGenerator).Assembly.GetName().Version!.ToString();
+
+    /// <summary>
+    /// Namespace display with keyword escaping (<c>@event.Ids</c>) and without the <c>global::</c> prefix.
+    /// </summary>
+    private static readonly SymbolDisplayFormat s_namespaceFormat =
+        SymbolDisplayFormat.FullyQualifiedFormat.WithGlobalNamespaceStyle(SymbolDisplayGlobalNamespaceStyle.Omitted);
+
+    /// <summary>
+    /// Namespace display without keyword escaping, because <c>@</c> is not a valid hint name character.
+    /// </summary>
+    private static readonly SymbolDisplayFormat s_hintNamespaceFormat = new(
+        globalNamespaceStyle: SymbolDisplayGlobalNamespaceStyle.Omitted,
+        typeQualificationStyle: SymbolDisplayTypeQualificationStyle.NameAndContainingTypesAndNamespaces);
 
     /// <summary>
     /// Mapping table: marker attribute -> (base class name, fully-qualified primitive type).
@@ -50,48 +72,41 @@ public sealed class StrongOfGenerator : IIncrementalGenerator
         // into locals to avoid closure-capture pitfalls across loop iterations.
         foreach ((string attributeName, string baseTypeName, string primitiveType) in s_kinds)
         {
-            string fullyQualifiedAttribute = AttributeNamespace + "." + attributeName;
             string baseType = baseTypeName;
             string primitive = primitiveType;
 
-            IncrementalValuesProvider<TargetType?> targets = context.SyntaxProvider
-                .ForAttributeWithMetadataName(
-                    fullyQualifiedAttribute,
-                    static (node, _) => node is ClassDeclarationSyntax,
-                    (ctx, ct) => ToTarget(ctx, baseType, primitive, ct));
-
-            IncrementalValuesProvider<TargetType> validTargets = targets
-                .Where(static t => t is not null)
-                .Select(static (t, _) => t!.Value);
-
-            context.RegisterSourceOutput(validTargets, static (spc, target) => Emit(spc, target));
+            Register(context, context.SyntaxProvider.ForAttributeWithMetadataName(
+                AttributeNamespace + "." + attributeName,
+                static (node, _) => IsCandidate(node),
+                (ctx, ct) => ToTarget(ctx, baseType, primitive, ct)));
         }
 
         // Generic syntax: [Strong<TTarget>]
-        IncrementalValuesProvider<TargetType?> genericTargets = context.SyntaxProvider
-            .ForAttributeWithMetadataName(
-                AttributeNamespace + "." + GenericStrongAttributeName,
-                static (node, _) => node is ClassDeclarationSyntax,
-                static (ctx, ct) => ToGenericTarget(ctx, ct));
-
-        IncrementalValuesProvider<TargetType> validGenericTargets = genericTargets
-            .Where(static t => t is not null)
-            .Select(static (t, _) => t!.Value);
-
-        context.RegisterSourceOutput(validGenericTargets, static (spc, target) => Emit(spc, target));
+        Register(context, context.SyntaxProvider.ForAttributeWithMetadataName(
+            AttributeNamespace + "." + GenericStrongAttributeName,
+            static (node, _) => IsCandidate(node),
+            static (ctx, ct) => ToGenericTarget(ctx, ct)));
 
         // Runtime-type syntax: [Strong(typeof(TTarget))]
-        IncrementalValuesProvider<TargetType?> typeofTargets = context.SyntaxProvider
-            .ForAttributeWithMetadataName(
-                AttributeNamespace + "." + TypeofStrongAttributeName,
-                static (node, _) => node is ClassDeclarationSyntax,
-                static (ctx, ct) => ToTypeofTarget(ctx, ct));
+        Register(context, context.SyntaxProvider.ForAttributeWithMetadataName(
+            AttributeNamespace + "." + TypeofStrongAttributeName,
+            static (node, _) => IsCandidate(node),
+            static (ctx, ct) => ToTypeofTarget(ctx, ct)));
+    }
 
-        IncrementalValuesProvider<TargetType> validTypeofTargets = typeofTargets
+    /// <summary>
+    /// Records are accepted by the syntax filter so that they get a diagnostic instead of being ignored silently.
+    /// </summary>
+    private static bool IsCandidate(SyntaxNode node)
+        => node is ClassDeclarationSyntax or RecordDeclarationSyntax;
+
+    private static void Register(IncrementalGeneratorInitializationContext context, IncrementalValuesProvider<TargetType?> targets)
+    {
+        IncrementalValuesProvider<TargetType> validTargets = targets
             .Where(static t => t is not null)
             .Select(static (t, _) => t!.Value);
 
-        context.RegisterSourceOutput(validTypeofTargets, static (spc, target) => Emit(spc, target));
+        context.RegisterSourceOutput(validTargets, static (spc, target) => Emit(spc, target));
     }
 
     /// <summary>
@@ -102,7 +117,7 @@ public sealed class StrongOfGenerator : IIncrementalGenerator
     /// <param name="baseTypeName">StrongOf base type to inherit from.</param>
     /// <param name="primitiveType">Fully-qualified primitive CLR type name.</param>
     /// <param name="cancellationToken">Cancellation token for cooperative cancellation.</param>
-    /// <returns>A populated <see cref="TargetType"/> when the declaration is valid; otherwise <see langword="null"/>.</returns>
+    /// <returns>A generation or diagnostic target, or <see langword="null"/> when another pipeline handles the declaration.</returns>
     private static TargetType? ToTarget(
         GeneratorAttributeSyntaxContext context,
         string baseTypeName,
@@ -111,39 +126,12 @@ public sealed class StrongOfGenerator : IIncrementalGenerator
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        // Each registered syntax predicate accepts only class declarations.
-        INamedTypeSymbol typeSymbol = (INamedTypeSymbol)context.TargetSymbol;
-        ClassDeclarationSyntax classDecl = (ClassDeclarationSyntax)context.TargetNode;
-
-        if (TryResolveMultipleMarkerDiagnosticTarget(context, typeSymbol, classDecl, out TargetType? multipleMarkerTarget))
+        if (TryResolveMultipleMarkerTarget(context, out TargetType? multipleMarkerTarget))
         {
             return multipleMarkerTarget;
         }
 
-        // Manual token scan keeps this hot path allocation free.
-        // We intentionally avoid LINQ here because generators run frequently while typing.
-        bool isPartial = false;
-        foreach (SyntaxToken modifier in classDecl.Modifiers)
-        {
-            if (modifier.IsKind(Microsoft.CodeAnalysis.CSharp.SyntaxKind.PartialKeyword))
-            {
-                isPartial = true;
-                break;
-            }
-        }
-
-        // Top-level type only (no nested types) - keeps generated file naming sane.
-        bool isNested = typeSymbol.ContainingType is not null;
-
-        return new TargetType(
-            TypeName: typeSymbol.Name,
-            Namespace: GetNamespace(typeSymbol),
-            BaseTypeName: baseTypeName,
-            PrimitiveType: primitiveType,
-            IsPartial: isPartial,
-            IsNested: isNested,
-            IsGeneric: typeSymbol.Arity != 0,
-            DiagnosticLocation: classDecl.Identifier.GetLocation());
+        return CreateTarget(context, baseTypeName, primitiveType);
     }
 
     /// <summary>
@@ -151,64 +139,21 @@ public sealed class StrongOfGenerator : IIncrementalGenerator
     /// </summary>
     /// <param name="context">Current generator attribute context.</param>
     /// <param name="cancellationToken">Cancellation token for cooperative cancellation.</param>
-    /// <returns>
-    /// A populated <see cref="TargetType"/>, a diagnostic target for unsupported targets,
-    /// or <see langword="null"/> when the declaration cannot be processed by this pipeline.
-    /// </returns>
+    /// <returns>A generation or diagnostic target, or <see langword="null"/> when the declaration cannot be processed.</returns>
     private static TargetType? ToGenericTarget(
         GeneratorAttributeSyntaxContext context,
         CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        // Each registered syntax predicate accepts only class declarations.
-        INamedTypeSymbol typeSymbol = (INamedTypeSymbol)context.TargetSymbol;
-        ClassDeclarationSyntax classDecl = (ClassDeclarationSyntax)context.TargetNode;
-
-        if (TryResolveMultipleMarkerDiagnosticTarget(context, typeSymbol, classDecl, out TargetType? multipleMarkerTarget))
+        if (TryResolveMultipleMarkerTarget(context, out TargetType? multipleMarkerTarget))
         {
             return multipleMarkerTarget;
         }
 
         // ForAttributeWithMetadataName matched StrongAttribute`1, so there is
         // at least one matching attribute and its class has one type argument.
-        ITypeSymbol targetType = context.Attributes[0].AttributeClass!.TypeArguments[0];
-        if (!TryMapTargetType(targetType, out string baseTypeName, out string primitiveType))
-        {
-            // Returning a diagnostic target keeps reporting centralized in Emit(), so every
-            // pipeline follows the same diagnostic ordering and formatting behavior.
-            return new TargetType(
-                TypeName: typeSymbol.Name,
-                Namespace: GetNamespace(typeSymbol),
-                BaseTypeName: string.Empty,
-                PrimitiveType: string.Empty,
-                IsPartial: false,
-                IsNested: false,
-                DiagnosticLocation: classDecl.Identifier.GetLocation(),
-                UnsupportedTypeName: targetType.ToDisplayString(SymbolDisplayFormat.CSharpErrorMessageFormat));
-        }
-
-        bool isPartial = false;
-        foreach (SyntaxToken modifier in classDecl.Modifiers)
-        {
-            if (modifier.IsKind(Microsoft.CodeAnalysis.CSharp.SyntaxKind.PartialKeyword))
-            {
-                isPartial = true;
-                break;
-            }
-        }
-
-        bool isNested = typeSymbol.ContainingType is not null;
-
-        return new TargetType(
-            TypeName: typeSymbol.Name,
-            Namespace: GetNamespace(typeSymbol),
-            BaseTypeName: baseTypeName,
-            PrimitiveType: primitiveType,
-            IsPartial: isPartial,
-            IsNested: isNested,
-            IsGeneric: typeSymbol.Arity != 0,
-            DiagnosticLocation: classDecl.Identifier.GetLocation());
+        return CreateTarget(context, context.Attributes[0].AttributeClass!.TypeArguments[0]);
     }
 
     /// <summary>
@@ -216,72 +161,138 @@ public sealed class StrongOfGenerator : IIncrementalGenerator
     /// </summary>
     /// <param name="context">Current generator attribute context.</param>
     /// <param name="cancellationToken">Cancellation token for cooperative cancellation.</param>
-    /// <returns>
-    /// A populated <see cref="TargetType"/>, a diagnostic target for unsupported targets,
-    /// or <see langword="null"/> when the declaration cannot be processed.
-    /// </returns>
+    /// <returns>A generation or diagnostic target, or <see langword="null"/> when the declaration cannot be processed.</returns>
     private static TargetType? ToTypeofTarget(
         GeneratorAttributeSyntaxContext context,
         CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        // Each registered syntax predicate accepts only class declarations.
-        INamedTypeSymbol typeSymbol = (INamedTypeSymbol)context.TargetSymbol;
-        ClassDeclarationSyntax classDecl = (ClassDeclarationSyntax)context.TargetNode;
-
-        if (TryResolveMultipleMarkerDiagnosticTarget(context, typeSymbol, classDecl, out TargetType? multipleMarkerTarget))
+        if (TryResolveMultipleMarkerTarget(context, out TargetType? multipleMarkerTarget))
         {
             return multipleMarkerTarget;
         }
 
         AttributeData attribute = context.Attributes[0];
-        if (attribute.ConstructorArguments.Length != 1)
+        if (attribute.ConstructorArguments.Length != 1 || attribute.ConstructorArguments[0].Value is not ITypeSymbol targetType)
         {
             return null;
         }
 
-        TypedConstant argument = attribute.ConstructorArguments[0];
-        if (argument.Value is not ITypeSymbol targetType)
+        return CreateTarget(context, targetType);
+    }
+
+    /// <summary>
+    /// Maps the target type of a <c>[Strong&lt;T&gt;]</c> / <c>[Strong(typeof(T))]</c> marker and creates the target.
+    /// </summary>
+    private static TargetType? CreateTarget(GeneratorAttributeSyntaxContext context, ITypeSymbol targetType)
+    {
+        // An unresolved type already produces a compiler error (CS0246); a second, misleading
+        // "unsupported type" diagnostic would only add noise.
+        if (targetType.TypeKind == TypeKind.Error)
         {
             return null;
         }
 
         if (!TryMapTargetType(targetType, out string baseTypeName, out string primitiveType))
         {
-            // Keep unsupported-type handling deferred to Emit() for deterministic diagnostics.
-            return new TargetType(
-                TypeName: typeSymbol.Name,
-                Namespace: GetNamespace(typeSymbol),
-                BaseTypeName: string.Empty,
-                PrimitiveType: string.Empty,
-                IsPartial: false,
-                IsNested: false,
-                DiagnosticLocation: classDecl.Identifier.GetLocation(),
-                UnsupportedTypeName: targetType.ToDisplayString(SymbolDisplayFormat.CSharpErrorMessageFormat));
+            return CreateDiagnosticTarget(
+                context,
+                DiagnosticKind.UnsupportedTargetType,
+                targetType.ToDisplayString(SymbolDisplayFormat.CSharpErrorMessageFormat));
         }
 
-        bool isPartial = false;
-        foreach (SyntaxToken modifier in classDecl.Modifiers)
+        return CreateTarget(context, baseTypeName, primitiveType);
+    }
+
+    /// <summary>
+    /// Validates the annotated declaration and creates either a generation target or a diagnostic target.
+    /// </summary>
+    private static TargetType CreateTarget(GeneratorAttributeSyntaxContext context, string baseTypeName, string primitiveType)
+    {
+        INamedTypeSymbol typeSymbol = (INamedTypeSymbol)context.TargetSymbol;
+        TypeDeclarationSyntax declaration = (TypeDeclarationSyntax)context.TargetNode;
+
+        DiagnosticKind diagnostic = GetDeclarationDiagnostic(typeSymbol, declaration);
+        if (diagnostic != DiagnosticKind.None)
         {
-            if (modifier.IsKind(Microsoft.CodeAnalysis.CSharp.SyntaxKind.PartialKeyword))
-            {
-                isPartial = true;
-                break;
-            }
+            return CreateDiagnosticTarget(context, diagnostic, typeSymbol.Name);
         }
 
-        bool isNested = typeSymbol.ContainingType is not null;
-
+        // Valid targets carry no location: edits elsewhere in the file then leave the model
+        // unchanged, so the cached output is reused instead of being regenerated.
         return new TargetType(
-            TypeName: typeSymbol.Name,
-            Namespace: GetNamespace(typeSymbol),
+            Identifier: declaration.Identifier.Text,
+            Namespace: typeSymbol.ContainingNamespace.IsGlobalNamespace
+                ? null
+                : typeSymbol.ContainingNamespace.ToDisplayString(s_namespaceFormat),
+            HintName: GetHintName(typeSymbol),
             BaseTypeName: baseTypeName,
             PrimitiveType: primitiveType,
-            IsPartial: isPartial,
-            IsNested: isNested,
-            IsGeneric: typeSymbol.Arity != 0,
-            DiagnosticLocation: classDecl.Identifier.GetLocation());
+            Diagnostic: null);
+    }
+
+    /// <summary>
+    /// Returns the first declaration problem, in the order the diagnostics have always been reported.
+    /// </summary>
+    private static DiagnosticKind GetDeclarationDiagnostic(INamedTypeSymbol typeSymbol, TypeDeclarationSyntax declaration)
+    {
+        if (typeSymbol.ContainingType is not null)
+        {
+            return DiagnosticKind.Nested;
+        }
+
+        if (typeSymbol.Arity != 0)
+        {
+            return DiagnosticKind.Generic;
+        }
+
+        // The generated part is a class with a primary constructor and a Create factory calling it,
+        // which cannot extend records, static, abstract or file-local classes.
+        if (typeSymbol.IsRecord || typeSymbol.IsStatic || typeSymbol.IsAbstract || typeSymbol.IsFileLocal)
+        {
+            return DiagnosticKind.UnsupportedClassKind;
+        }
+
+        // SyntaxTokenList.Any(SyntaxKind) scans the modifiers without allocating.
+        if (!declaration.Modifiers.Any(SyntaxKind.PartialKeyword))
+        {
+            return DiagnosticKind.MustBePartial;
+        }
+
+        return DiagnosticKind.None;
+    }
+
+    private static TargetType CreateDiagnosticTarget(GeneratorAttributeSyntaxContext context, DiagnosticKind kind, string argument)
+    {
+        TypeDeclarationSyntax declaration = (TypeDeclarationSyntax)context.TargetNode;
+        return new TargetType(
+            Identifier: string.Empty,
+            Namespace: null,
+            HintName: string.Empty,
+            BaseTypeName: string.Empty,
+            PrimitiveType: string.Empty,
+            Diagnostic: new DiagnosticInfo(kind, argument, LocationInfo.From(declaration.Identifier)));
+    }
+
+    /// <summary>
+    /// Builds a unique hint name. Roslyn compares hint names case-insensitively while C# names are
+    /// case-sensitive, so a hash of the exact name keeps types like <c>UserId</c> and <c>USERID</c> apart.
+    /// </summary>
+    private static string GetHintName(INamedTypeSymbol typeSymbol)
+    {
+        string fullName = typeSymbol.ContainingNamespace.IsGlobalNamespace
+            ? typeSymbol.MetadataName
+            : typeSymbol.ContainingNamespace.ToDisplayString(s_hintNamespaceFormat) + "." + typeSymbol.MetadataName;
+
+        // FNV-1a: stable across processes and platforms, unlike string.GetHashCode().
+        uint hash = 2166136261;
+        foreach (char c in fullName)
+        {
+            hash = unchecked((hash ^ c) * 16777619);
+        }
+
+        return fullName + "." + hash.ToString("x8", CultureInfo.InvariantCulture) + GeneratedFileSuffix;
     }
 
     /// <summary>
@@ -294,110 +305,54 @@ public sealed class StrongOfGenerator : IIncrementalGenerator
     private static bool TryMapTargetType(ITypeSymbol type, out string baseTypeName, out string primitiveType)
     {
         // SpecialType checks are the cheapest branch for CLR primitives.
-        if (type.SpecialType == SpecialType.System_Boolean)
+        (baseTypeName, primitiveType) = type.SpecialType switch
         {
-            baseTypeName = "StrongBoolean";
-            primitiveType = "global::System.Boolean";
+            SpecialType.System_Boolean => ("StrongBoolean", "global::System.Boolean"),
+            SpecialType.System_Char => ("StrongChar", "global::System.Char"),
+            SpecialType.System_Decimal => ("StrongDecimal", "global::System.Decimal"),
+            SpecialType.System_Double => ("StrongDouble", "global::System.Double"),
+            SpecialType.System_Int32 => ("StrongInt32", "global::System.Int32"),
+            SpecialType.System_Int64 => ("StrongInt64", "global::System.Int64"),
+            SpecialType.System_String => ("StrongString", "global::System.String"),
+            SpecialType.System_DateTime => ("StrongDateTime", "global::System.DateTime"),
+            _ => (string.Empty, string.Empty),
+        };
+
+        if (baseTypeName.Length != 0)
+        {
             return true;
         }
 
-        if (type.SpecialType == SpecialType.System_Char)
+        // Guid/DateTimeOffset/TimeSpan have no SpecialType. Matching the symbol structurally avoids
+        // allocating display strings on every transform.
+        if (type is INamedTypeSymbol { Arity: 0, ContainingType: null } named
+            && named.ContainingNamespace.Name == "System" && named.ContainingNamespace.ContainingNamespace.IsGlobalNamespace)
         {
-            baseTypeName = "StrongChar";
-            primitiveType = "global::System.Char";
-            return true;
-        }
-
-        if (type.SpecialType == SpecialType.System_Decimal)
-        {
-            baseTypeName = "StrongDecimal";
-            primitiveType = "global::System.Decimal";
-            return true;
-        }
-
-        if (type.SpecialType == SpecialType.System_Double)
-        {
-            baseTypeName = "StrongDouble";
-            primitiveType = "global::System.Double";
-            return true;
-        }
-
-        if (type.SpecialType == SpecialType.System_Int32)
-        {
-            baseTypeName = "StrongInt32";
-            primitiveType = "global::System.Int32";
-            return true;
-        }
-
-        if (type.SpecialType == SpecialType.System_Int64)
-        {
-            baseTypeName = "StrongInt64";
-            primitiveType = "global::System.Int64";
-            return true;
-        }
-
-        if (type.SpecialType == SpecialType.System_String)
-        {
-            baseTypeName = "StrongString";
-            primitiveType = "global::System.String";
-            return true;
-        }
-
-        if (type is INamedTypeSymbol named)
-        {
-            // Guid/DateTime/DateTimeOffset/TimeSpan are not represented by SpecialType,
-            // so we match the fully-qualified metadata name here.
-            string metadataName = named.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-            if (metadataName == "global::System.Guid")
+            (baseTypeName, primitiveType) = named.Name switch
             {
-                baseTypeName = "StrongGuid";
-                primitiveType = "global::System.Guid";
-                return true;
-            }
-
-            if (metadataName == "global::System.DateTime")
-            {
-                baseTypeName = "StrongDateTime";
-                primitiveType = "global::System.DateTime";
-                return true;
-            }
-
-            if (metadataName == "global::System.DateTimeOffset")
-            {
-                baseTypeName = "StrongDateTimeOffset";
-                primitiveType = "global::System.DateTimeOffset";
-                return true;
-            }
-
-            if (metadataName == "global::System.TimeSpan")
-            {
-                baseTypeName = "StrongTimeSpan";
-                primitiveType = "global::System.TimeSpan";
-                return true;
-            }
+                "Guid" => ("StrongGuid", "global::System.Guid"),
+                "DateTimeOffset" => ("StrongDateTimeOffset", "global::System.DateTimeOffset"),
+                "TimeSpan" => ("StrongTimeSpan", "global::System.TimeSpan"),
+                _ => (string.Empty, string.Empty),
+            };
         }
 
-        baseTypeName = string.Empty;
-        primitiveType = string.Empty;
-        return false;
+        return baseTypeName.Length != 0;
     }
 
     /// <summary>
-    /// Resolves a synthetic target that reports <c>STRONG004</c> when a class has multiple Strong markers.
+    /// Resolves a diagnostic target that reports <c>STRONG004</c> when a class has multiple Strong markers.
     /// </summary>
     /// <param name="context">Current generator attribute context.</param>
-    /// <param name="typeSymbol">Target class symbol.</param>
-    /// <param name="classDecl">Target class declaration syntax.</param>
-    /// <param name="diagnosticTarget">Resulting synthetic diagnostic target.</param>
+    /// <param name="diagnosticTarget">Resulting diagnostic target, or <see langword="null"/> when another pipeline reports it.</param>
     /// <returns><see langword="true"/> when processing should stop for the current pipeline.</returns>
-    private static bool TryResolveMultipleMarkerDiagnosticTarget(
+    private static bool TryResolveMultipleMarkerTarget(
         GeneratorAttributeSyntaxContext context,
-        INamedTypeSymbol typeSymbol,
-        ClassDeclarationSyntax classDecl,
         out TargetType? diagnosticTarget)
     {
         diagnosticTarget = null;
 
+        INamedTypeSymbol typeSymbol = (INamedTypeSymbol)context.TargetSymbol;
         if (!HasMultipleStrongMarkers(typeSymbol, out string canonicalMarkerName))
         {
             return false;
@@ -410,23 +365,9 @@ public sealed class StrongOfGenerator : IIncrementalGenerator
             return true;
         }
 
-        diagnosticTarget = new TargetType(
-            TypeName: typeSymbol.Name,
-            Namespace: GetNamespace(typeSymbol),
-            BaseTypeName: string.Empty,
-            PrimitiveType: string.Empty,
-            IsPartial: false,
-            IsNested: false,
-            DiagnosticLocation: classDecl.Identifier.GetLocation(),
-            HasMultipleMarkers: true);
-
+        diagnosticTarget = CreateDiagnosticTarget(context, DiagnosticKind.MultipleMarkers, typeSymbol.Name);
         return true;
     }
-
-    private static string? GetNamespace(INamedTypeSymbol typeSymbol)
-        => typeSymbol.ContainingNamespace.IsGlobalNamespace
-            ? null
-            : typeSymbol.ContainingNamespace.ToDisplayString();
 
     /// <summary>
     /// Checks whether a class declaration uses more than one Strong marker attribute.
@@ -439,10 +380,17 @@ public sealed class StrongOfGenerator : IIncrementalGenerator
     private static bool HasMultipleStrongMarkers(INamedTypeSymbol typeSymbol, out string canonicalMarkerName)
     {
         canonicalMarkerName = string.Empty;
+        ImmutableArray<AttributeData> attributes = typeSymbol.GetAttributes();
+        if (attributes.Length < 2)
+        {
+            return false;
+        }
+
         int markerCount = 0;
 
-        foreach (AttributeData attribute in typeSymbol.GetAttributes())
+        foreach (AttributeData attribute in attributes)
         {
+            // These are C# source attributes. Unresolved names are represented by error symbols.
             if (!TryGetStrongMarkerMetadataName(attribute.AttributeClass!, out string markerName))
             {
                 continue;
@@ -470,7 +418,10 @@ public sealed class StrongOfGenerator : IIncrementalGenerator
     {
         markerName = string.Empty;
 
-        if (attributeClass.ContainingNamespace.ToDisplayString() != AttributeNamespace)
+        // Structural namespace check (StrongOf.SourceGeneration) without allocating a display string.
+        INamespaceSymbol ns = attributeClass.ContainingNamespace;
+        if (attributeClass.ContainingType is not null || ns.Name != "SourceGeneration"
+            || ns.ContainingNamespace.Name != "StrongOf" || !ns.ContainingNamespace.ContainingNamespace.IsGlobalNamespace)
         {
             return false;
         }
@@ -501,105 +452,103 @@ public sealed class StrongOfGenerator : IIncrementalGenerator
     /// <param name="target">Resolved generation target.</param>
     private static void Emit(SourceProductionContext spc, TargetType target)
     {
-        // Diagnostics are emitted before source generation so invalid declarations never
-        // produce partial output that could hide the real user-facing error.
-        if (target.HasMultipleMarkers)
+        // Invalid declarations never produce partial output that could hide the real user-facing error.
+        if (target.Diagnostic is DiagnosticInfo diagnostic)
         {
-            spc.ReportDiagnostic(Diagnostic.Create(Diagnostics.MultipleStrongMarkersNotAllowed, target.DiagnosticLocation, target.TypeName));
+            spc.ReportDiagnostic(Diagnostic.Create(
+                Diagnostics.Get(diagnostic.Kind),
+                diagnostic.Location.ToLocation(),
+                diagnostic.Argument));
             return;
         }
 
-        if (target.UnsupportedTypeName is not null)
+        // '\n' instead of AppendLine keeps the output byte-identical across operating systems.
+        StringBuilder sb = new(capacity: 1024);
+
+        sb.Append("// <auto-generated/>\n");
+        sb.Append("// Generated by StrongOf.SourceGenerators - do not edit by hand.\n");
+        sb.Append("#nullable enable\n");
+        sb.Append("#pragma warning disable CS1591\n\n");
+
+        if (target.Namespace is not null)
         {
-            spc.ReportDiagnostic(Diagnostic.Create(Diagnostics.UnsupportedStrongTargetType, target.DiagnosticLocation, target.UnsupportedTypeName));
-            return;
+            sb.Append("namespace ").Append(target.Namespace).Append(";\n\n");
         }
 
-        if (target.IsNested)
-        {
-            spc.ReportDiagnostic(Diagnostic.Create(Diagnostics.NestedNotSupported, target.DiagnosticLocation, target.TypeName));
-            return;
-        }
-
-        if (target.IsGeneric)
-        {
-            spc.ReportDiagnostic(Diagnostic.Create(Diagnostics.GenericTypesNotSupported, target.DiagnosticLocation, target.TypeName));
-            return;
-        }
-
-        if (!target.IsPartial)
-        {
-            spc.ReportDiagnostic(Diagnostic.Create(Diagnostics.MustBePartial, target.DiagnosticLocation, target.TypeName));
-            return;
-        }
-
-        // The generated shape is very small and fixed; pre-sizing avoids intermediate
-        // reallocations while still keeping the code simple.
-        StringBuilder sb = new(capacity: 512);
-
-        sb.AppendLine("// <auto-generated/>");
-        sb.AppendLine("// Generated by StrongOf.SourceGenerators - do not edit by hand.");
-        sb.AppendLine("#nullable enable");
-        sb.AppendLine("#pragma warning disable CS1591");
-        sb.AppendLine();
-
-        bool hasNamespace = !string.IsNullOrEmpty(target.Namespace);
-        if (hasNamespace)
-        {
-            sb.Append("namespace ").Append(target.Namespace).AppendLine(";");
-            sb.AppendLine();
-        }
-
-        sb.Append("partial class ").Append(target.TypeName)
-          .Append('(').Append(target.PrimitiveType).Append(" value)").AppendLine()
+        sb.Append("partial class ").Append(target.Identifier)
+          .Append('(').Append(target.PrimitiveType).Append(" value)\n")
           .Append("    : global::StrongOf.").Append(target.BaseTypeName)
-                    .Append('<').Append(target.TypeName).Append(">(value), global::StrongOf.IStrongOf<")
-                    .Append(target.PrimitiveType).Append(", ").Append(target.TypeName).Append(">")
-          .AppendLine();
+          .Append('<').Append(target.Identifier).Append(">(value), global::StrongOf.IStrongOf<")
+          .Append(target.PrimitiveType).Append(", ").Append(target.Identifier).Append(">\n");
 
-        sb.AppendLine("{");
-        sb.Append("    /// <summary>Creates a new <see cref=\"").Append(target.TypeName).AppendLine("\" /> instance. Generated by StrongOf.SourceGenerators - AOT and trim safe.</summary>");
-        sb.Append("    public static ").Append(target.TypeName)
-          .Append(" Create(").Append(target.PrimitiveType).Append(" value) => new(value);")
-          .AppendLine();
-        sb.AppendLine("}");
+        sb.Append("{\n");
+        sb.Append("    /// <summary>Creates a new <see cref=\"").Append(target.Identifier).Append("\" /> instance. Generated by StrongOf.SourceGenerators - AOT and trim safe.</summary>\n");
+        sb.Append("    [global::System.CodeDom.Compiler.GeneratedCode(\"").Append(GeneratorName).Append("\", \"").Append(s_generatorVersion).Append("\")]\n");
+        sb.Append("    [global::System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]\n");
+        sb.Append("    public static ").Append(target.Identifier)
+          .Append(" Create(").Append(target.PrimitiveType).Append(" value) => new(value);\n");
+        sb.Append("}\n");
 
-        string hint = (hasNamespace ? target.Namespace + "." : string.Empty) + target.TypeName + GeneratedFileSuffix;
-        spc.AddSource(hint, SourceText.From(sb.ToString(), Encoding.UTF8));
+        spc.AddSource(target.HintName, SourceText.From(sb.ToString(), Encoding.UTF8));
     }
 
     /// <summary>
-    /// Immutable intermediate representation of a class candidate discovered by the syntax provider.
+    /// Immutable, equatable intermediate representation of a class candidate discovered by the syntax provider.
     /// </summary>
     /// <remarks>
-    /// This record carries both generation metadata and deferred diagnostic metadata so all
-    /// source-output pipelines can share the same <see cref="Emit"/> implementation.
+    /// Holds no symbols, syntax nodes or <see cref="Location"/> instances, so incremental caching works and
+    /// old syntax trees are not kept alive. Either the generation fields or <see cref="Diagnostic"/> are set.
     /// </remarks>
+    /// <param name="Identifier">Type identifier as written in source, including a leading <c>@</c> for keywords.</param>
+    /// <param name="Namespace">Escaped containing namespace, or <see langword="null"/> for the global namespace.</param>
+    /// <param name="HintName">Unique generated file name.</param>
+    /// <param name="BaseTypeName">StrongOf base type to inherit from.</param>
+    /// <param name="PrimitiveType">Fully-qualified primitive CLR type name.</param>
+    /// <param name="Diagnostic">Diagnostic to report instead of generating source.</param>
     private readonly record struct TargetType(
-        string TypeName,
+        string Identifier,
         string? Namespace,
+        string HintName,
         string BaseTypeName,
         string PrimitiveType,
-        bool IsPartial,
-        bool IsNested,
-        Location DiagnosticLocation,
-        string? UnsupportedTypeName = null,
-        bool HasMultipleMarkers = false,
-        bool IsGeneric = false);
+        DiagnosticInfo? Diagnostic);
+
+    /// <summary>
+    /// Equatable description of a diagnostic to report.
+    /// </summary>
+    private readonly record struct DiagnosticInfo(DiagnosticKind Kind, string Argument, LocationInfo Location);
+
+    /// <summary>
+    /// Equatable replacement for <see cref="Location"/>, which compares by syntax tree identity.
+    /// </summary>
+    private readonly record struct LocationInfo(string FilePath, TextSpan Span, LinePositionSpan LineSpan)
+    {
+        public static LocationInfo From(SyntaxToken identifier)
+        {
+            SyntaxTree tree = identifier.SyntaxTree!;
+            return new(tree.FilePath, identifier.Span, tree.GetLineSpan(identifier.Span).Span);
+        }
+
+        public Location ToLocation()
+            => Location.Create(FilePath, Span, LineSpan);
+    }
+
+    private enum DiagnosticKind
+    {
+        None,
+        MustBePartial,
+        Nested,
+        UnsupportedTargetType,
+        MultipleMarkers,
+        Generic,
+        UnsupportedClassKind,
+    }
 
     /// <summary>
     /// Centralized diagnostic descriptors emitted by the StrongOf source generator.
     /// </summary>
     private static class Diagnostics
     {
-        public static readonly DiagnosticDescriptor GenericTypesNotSupported = new(
-            id: "STRONG005",
-            title: "Generic StrongOf classes are not supported",
-            messageFormat: "'{0}' declares type parameters. StrongOf source generation requires a non-generic class.",
-            category: "StrongOf",
-            defaultSeverity: DiagnosticSeverity.Error,
-            isEnabledByDefault: true);
-
         public static readonly DiagnosticDescriptor MustBePartial = new(
             id: "STRONG001",
             title: "StrongOf marker requires partial class",
@@ -631,5 +580,31 @@ public sealed class StrongOfGenerator : IIncrementalGenerator
             category: "StrongOf",
             defaultSeverity: DiagnosticSeverity.Error,
             isEnabledByDefault: true);
+
+        public static readonly DiagnosticDescriptor GenericTypesNotSupported = new(
+            id: "STRONG005",
+            title: "StrongOf marker not supported on generic types",
+            messageFormat: "'{0}' declares type parameters. StrongOf source generation requires a non-generic class.",
+            category: "StrongOf",
+            defaultSeverity: DiagnosticSeverity.Error,
+            isEnabledByDefault: true);
+
+        public static readonly DiagnosticDescriptor UnsupportedClassKind = new(
+            id: "STRONG006",
+            title: "StrongOf marker requires a regular class",
+            messageFormat: "'{0}' must be a non-static, non-abstract, non-file-local class; records are not supported by the StrongOf source generator",
+            category: "StrongOf",
+            defaultSeverity: DiagnosticSeverity.Error,
+            isEnabledByDefault: true);
+
+        public static DiagnosticDescriptor Get(DiagnosticKind kind) => kind switch
+        {
+            DiagnosticKind.MustBePartial => MustBePartial,
+            DiagnosticKind.Nested => NestedNotSupported,
+            DiagnosticKind.UnsupportedTargetType => UnsupportedStrongTargetType,
+            DiagnosticKind.MultipleMarkers => MultipleStrongMarkersNotAllowed,
+            DiagnosticKind.Generic => GenericTypesNotSupported,
+            _ => UnsupportedClassKind,
+        };
     }
 }

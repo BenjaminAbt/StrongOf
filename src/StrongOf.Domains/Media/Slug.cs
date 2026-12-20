@@ -19,7 +19,7 @@ namespace StrongOf.Domains.Media;
 /// </remarks>
 /// <example>
 /// <code>
-/// var slug = new Slug("my-blog-post");
+/// Slug slug = new("my-blog-post");
 /// bool isValid = slug.IsValidFormat();
 /// </code>
 /// </example>
@@ -31,13 +31,13 @@ public sealed partial class Slug : IValidatable
     /// <summary>
     /// Regular expression pattern validating slug format: lowercase letters, digits, and hyphens.
     /// </summary>
-    [GeneratedRegex(@"^[a-z0-9]+(?:-[a-z0-9]+)*$", RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 500)]
+    [GeneratedRegex(@"\A[a-z0-9]+(?:-[a-z0-9]+)*\z", RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 500)]
     private static partial Regex SlugRegex();
 
     /// <summary>
     /// Validates whether the slug has a valid URL-friendly format.
     /// </summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsValidFormat()
         => !string.IsNullOrWhiteSpace(Value) && SlugRegex().IsMatch(Value);
     /// <summary>
@@ -49,7 +49,7 @@ public sealed partial class Slug : IValidatable
     /// otherwise, <see langword="null"/>.
     /// </param>
     /// <returns><see langword="true"/> if the value is non-null and passes <see cref="IsValidFormat"/>; otherwise, <see langword="false"/>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool TryCreate(string? value, [NotNullWhen(true)] out Slug? result)
     {
         if (value is not null)

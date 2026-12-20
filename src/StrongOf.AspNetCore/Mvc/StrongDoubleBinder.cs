@@ -1,5 +1,6 @@
 // Copyright © BEN ABT (https://benjamin-abt.com) - all rights reserved
 
+using System.Globalization;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace StrongOf.AspNetCore.Mvc;
@@ -19,7 +20,7 @@ public class StrongDoubleBinder<TStrong> : StrongOfBinder
     /// <returns><see langword="true"/> when parsing succeeded; otherwise <see langword="false"/>.</returns>
     public override bool TryHandle(string value, out ModelBindingResult result)
     {
-        if (StrongDouble<TStrong>.TryParse(value, null, out TStrong? strong))
+        if (StrongDouble<TStrong>.TryParse(value, CultureInfo.InvariantCulture, out TStrong? strong))
         {
             result = ModelBindingResult.Success(strong);
             return true;

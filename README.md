@@ -82,71 +82,79 @@ The [source generator](#source-generator) supplies the constructor, base class a
 The classic hand-written form keeps the implementation explicit. All strong types inherit from `StrongOf<TTarget, TStrong>`, and hand-written types must implement `IStrongOf<TTarget, TStrong>` so generic `From(...)` calls can dispatch through a trim-safe static `Create` method.
 
 ```csharp
+using StrongOf;
+
 public sealed class UserId(Guid value) : StrongGuid<UserId>(value), IStrongOf<Guid, UserId>
 {
     public static UserId Create(Guid value) => new(value);
 }
 ```
 
-Prefer direct instantiation with `new` in hot paths:
+Use `new` when you know the concrete type. In generic code, `From` calls the static `Create` implementation.
 
 ```csharp
 UserId userId1 = new(Guid.NewGuid());
 UserId userId2 = UserId.From(Guid.NewGuid());
 ```
 
-`From(...)` is intended for generic scenarios where the concrete strong type is not known statically.
-
 ## API Reference
 
 ### Bulk conversion helpers
 
-For collections of primitive values, StrongOf provides dedicated conversion helpers:
+Choose the conversion helper by the input and the collection you need.
 
 ```csharp
 Guid[] ids = [Guid.NewGuid(), Guid.NewGuid()];
 
-List<UserId>? list = UserId.From(ids);
-UserId[]? array = UserId.FromArray(ids);
-UserId[] spanArray = UserId.FromSpan(ids);
+List<UserId> list = UserId.From(ids);
+UserId[] array = UserId.FromArray(ids);
+UserId[] first = UserId.FromSpan(ids.AsSpan(0, 1));
 ```
 
-Use `FromArray(...)` or `FromSpan(...)` when you want a compact array result with a single allocation.
+`From(IEnumerable<T>)` preallocates the list when it can determine the count without enumerating the source.
+`FromArray` and `FromSpan` fill the result array directly. Each element still gets its own wrapper.
+Passing a null collection to `From` or `FromArray` returns null.
 
 ### Validation helpers for custom domain types
 
-If you build your own validated domain types, prefer explicit factory methods over implicit conversions:
+`new` and `From` wrap the supplied value without checking domain rules. Use `TryCreate` at input
+boundaries. The `[NotNullWhen(true)]` annotation lets callers use the result immediately on success.
 
-With source generators:
+#### With the source generator
 
 ```csharp
+using System.Diagnostics.CodeAnalysis;
+using StrongOf;
 using StrongOf.SourceGeneration;
 
 [StrongString]
 public partial class Email
 {
-    public static bool TryCreate(string? value, out Email? result)
+    public static bool TryCreate(string? value, [NotNullWhen(true)] out Email? result)
         => StrongValidation.TryCreate(value, IsValid, Email.Create, out result);
 
     private static bool IsValid(string value) => value.Contains('@');
 }
 ```
 
-Without source generators:
+#### Without the source generator
 
 ```csharp
+using System.Diagnostics.CodeAnalysis;
+using StrongOf;
+
 public sealed class Email(string value) : StrongString<Email>(value), IStrongOf<string, Email>
 {
     public static Email Create(string value) => new(value);
 
-    public static bool TryCreate(string? value, out Email? result)
+    public static bool TryCreate(string? value, [NotNullWhen(true)] out Email? result)
         => StrongValidation.TryCreate(value, IsValid, Create, out result);
 
     private static bool IsValid(string value) => value.Contains('@');
 }
 ```
 
-This keeps construction explicit and allows validation without moving logic into the primary constructor.
+The `@` check illustrates the factory pattern. For a built-in email type, see `EmailAddress` in `StrongOf.Domains.Networking`.
 
 ## StrongOf.Domains
 
@@ -166,61 +174,64 @@ This keeps construction explicit and allows validation without moving logic into
 | `StrongOf.Domains.Media` | `ColorHex`, `FileExtension`, `FilePath`, `Isbn`, `MimeType`, `Slug` |
 | `StrongOf.Domains.Software` | `SemVer` |
 
-### Global Usings - avoid repetitive `using` directives
+### Validation, equality and ordering
 
-Because domain types are spread across multiple namespaces, we strongly recommend adding a single `GlobalUsings.cs` file at the root of your project. This is a standard C# feature that applies `using` directives project-wide, so you never have to repeat them in individual files.
+Use `TryCreate` to validate input before construction or `IsValidFormat()` to check an existing value.
+For IBANs, `TryCreate` checks the structure. Call `IsValidChecksum()` separately to verify the check digits.
 
-Create `GlobalUsings.cs` in your project root and include only the namespaces you actually use:
+```csharp
+using StrongOf.Domains.Finance;
+using StrongOf.Domains.Networking;
+
+CurrencyCode upper = new("EUR");
+CurrencyCode lower = new("eur");
+HashSet<CurrencyCode> distinct = [upper, lower];
+SortedSet<CurrencyCode> sorted = [upper, lower];
+Console.WriteLine((distinct.Count, sorted.Count)); // (1, 1)
+Console.WriteLine(lower.Value);                    // eur
+
+Console.WriteLine(IpAddress.TryCreate("127.1", out _)); // False
+MacAddress mac = new("001a2b3c4d5e");
+Console.WriteLine(mac.GetNormalized());                 // 00:1A:2B:3C:4D:5E
+```
+
+`CurrencyCode` and other [case-insensitive domain types](src/StrongOf.Domains/readme.md#key-features)
+use the same comparison rules for equality, hashing and sorting. `Value` keeps the original spelling.
+Valid MAC addresses also compare equally across compact, colon-separated and hyphen-separated forms.
+IPv4 input requires four decimal octets.
+
+### Global usings
+
+Add the namespaces you use frequently to `GlobalUsings.cs`. The following imports cover the `User` example.
 
 ```csharp
 // GlobalUsings.cs
 global using StrongOf.Domains.Identity;
 global using StrongOf.Domains.People;
 global using StrongOf.Domains.Postal;
-global using StrongOf.Domains.Geography;
 global using StrongOf.Domains.Networking;
-global using StrongOf.Domains.Finance;
-global using StrongOf.Domains.Commerce;
-global using StrongOf.Domains.Localization;
-global using StrongOf.Domains.Measurement;
-global using StrongOf.Domains.Media;
-global using StrongOf.Domains.Software;
 ```
 
-After this one-time setup, all domain types are available everywhere in your project without any further imports:
-
 ```csharp
-// No using directives needed - GlobalUsings.cs already covers them
 public class User
 {
-    public TenantId   TenantId   { get; set; }
-    public UserId     UserId     { get; set; }
-    public FirstName  FirstName  { get; set; }
-    public LastName   LastName   { get; set; }
-    public EmailAddress Email    { get; set; }
-    public CountryCode Country   { get; set; }
+    public required TenantId TenantId { get; init; }
+    public required EntityId Id { get; init; }
+    public required FirstName FirstName { get; init; }
+    public required LastName LastName { get; init; }
+    public required EmailAddress Email { get; init; }
+    public required CountryCode Country { get; init; }
 }
 ```
 
-> **Tip:** Global usings are evaluated at compile-time and have zero runtime overhead. They were introduced in C# 10 / .NET 6 and are a first-class language feature - not a workaround.
-
-### Namespace naming rationale
-
-The namespace names are deliberately chosen to **not conflict** with common domain class names (`Address`, `Person`, `Network`, `Location` etc. are all typical class names in business applications). Using plural or domain-specific nouns (`Postal`, `People`, `Networking`) means you can safely have both a `namespace StrongOf.Domains.Postal` import and a `class Address` in the same file without any ambiguity.
+If you also import `System.Net.Http`, qualify `StrongOf.Domains.Networking.HttpMethod` to avoid an ambiguous type name.
 
 ## Source Generator
 
 Upgrading from v2? See the [migration guide](#migrations).
 
-The shipped Roslyn source generator turns a single attribute-marked partial class into a fully implemented strong type, with **zero** Expression-based factory dependency. The result is fully Native AOT and trim safe.
-
-Recommended style is the generic form `Strong<TTarget>`:
-
-- Preferred: `[StrongGuid]` and `[Strong<Guid>]`
-- Also supported: `[Strong(typeof(Guid))]`
-- Exactly one marker is required per type declaration (do not combine multiple marker forms on the same class).
-- Generated classes must be top-level, non-generic partial classes. A class such as `UserId<T>` produces
-  diagnostic `STRONG005`; this restriction does not apply to the marker syntax `[Strong<Guid>]`.
+Apply one marker to a top-level, non-generic `partial class`. The forms `[StrongGuid]`,
+`[Strong<Guid>]` and `[Strong(typeof(Guid))]` all generate a GUID wrapper.
 
 ```csharp
 using StrongOf.SourceGeneration;
@@ -229,7 +240,7 @@ using StrongOf.SourceGeneration;
 public partial class UserId;
 
 [StrongGuid]
-public partial class LegacyUserId;
+public partial class TenantId;
 
 [StrongString]
 public partial class Email;
@@ -244,20 +255,29 @@ public partial class Quantity;
 public partial class Amount;
 ```
 
-The generator emits the primary constructor, the base type (`StrongGuid<UserId>`,
-`StrongString<Email>`, ...) and an AOT-friendly static `Create` method that the generic `From(...)`
-dispatch resolves directly to `new TStrong(value)`. No reflection, no `Expression.Compile`.
-
-You can still extend the type with your own partial - the generator only contributes the
-constructor / base type / `Create` member, never the body:
+The generator supplies the constructor, base class and static `Create` factory at compile time.
+You can add methods directly to the marked class.
 
 ```csharp
+using StrongOf.SourceGeneration;
+
 [StrongString]
 public partial class Email
 {
     public bool LooksLikeEmail() => Value.Contains('@');
 }
 ```
+
+### Generator diagnostics
+
+| Diagnostic | How to fix it |
+| --- | --- |
+| `STRONG001` | Add `partial` to the class declaration. |
+| `STRONG002` | Move the class out of its enclosing type. |
+| `STRONG003` | Choose a supported primitive from the table below. |
+| `STRONG004` | Keep exactly one marker on the class. |
+| `STRONG005` | Remove type parameters from the class. The marker itself can be generic. |
+| `STRONG006` | Use a concrete, non-static class. Records and file-local classes are unsupported. |
 
 ### Available marker attributes
 
@@ -266,6 +286,7 @@ The following marker attributes are available in `StrongOf.SourceGeneration`:
 | Attribute | Wraps |
 |-----------|-------|
 | `[Strong<TTarget>]` | Generic form (same supported primitive set as below) |
+| `[Strong(typeof(TTarget))]` | Type argument supplied via `typeof` |
 | `[StrongBoolean]` | `bool` |
 | `[StrongChar]` | `char` |
 | `[StrongDateTime]` | `DateTime` |
@@ -280,7 +301,7 @@ The following marker attributes are available in `StrongOf.SourceGeneration`:
 
 ## Real-World Examples
 
-### Usage with Json
+### Usage with JSON
 
 Use [StrongOf.Json](https://NuBrowse.com/packages/StrongOf.Json) with generated JSON metadata.
 For strong types generated in the same project, place the converter attribute on the strong type itself:
@@ -314,9 +335,15 @@ The explicit type-level attribute above avoids that problem. A converter alone a
 the JSON context needed by NativeAOT. See [JSON documentation](src/StrongOf.Json/readme.md) for options,
 precompiled domain types and wire formats.
 
-`StrongDateTimeOffset.FromIso8601` and the JSON converter accept zero to seven fractional digits with
-`Z` or an explicit offset. They preserve that offset instead of normalizing to UTC. Use `.ToUniversalTime()`
-on the underlying value when UTC normalization is required.
+`FromIso8601`, `TryParseIso8601` and the JSON converters use the same timestamp rules.
+
+| Input | `StrongDateTime` | `StrongDateTimeOffset` |
+| --- | --- | --- |
+| `2026-01-15T10:30:00+02:00` | `08:30` UTC | `10:30` with offset `+02:00` |
+| `2026-01-15T10:30:00Z` | `10:30` UTC | `10:30` with offset `+00:00` |
+| `2026-01-15T10:30:00` | `10:30` with `DateTimeKind.Unspecified` | Rejected |
+
+Both converters write the round-trip `O` format. Use `Value.ToUniversalTime()` to convert a preserved offset to UTC.
 
 ### Usage with ASP.NET Core
 
@@ -324,10 +351,11 @@ This extension does not make ASP.NET Core MVC NativeAOT-compatible. Assembly-sca
 annotated with `RequiresUnreferencedCode`, and automatic generic binder registration with
 `RequiresDynamicCode`. See the [adapter documentation](src/StrongOf.AspNetCore/readme.md) for the boundary.
 
-You can just use [StrongOf.AspNetCore](https://NuBrowse.com/packages/StrongOf.AspNetCore) and use one of the pre-defined binders from the `StrongOf.AspNetCore.Mvc` namespace:
+Register the MVC binders for your strong types with [StrongOf.AspNetCore](https://NuBrowse.com/packages/StrongOf.AspNetCore).
 
 ```csharp
 using StrongOf.AspNetCore.Mvc;
+using StrongOf.Domains.Networking;
 
 builder.Services.AddControllers(options =>
     options.AddStrongOfModelBinderProvider(
@@ -344,47 +372,29 @@ builder.Services.AddControllers(options =>
     options.AddStrongOfModelBinderProviderFromAssemblies(typeof(UserId).Assembly));
 ```
 
-You can also create a customized binder
-
-```csharp
-using StrongOf.AspNetCore.Mvc;
-
-public class MyCustomStrongGuidBinder<TStrong> : StrongOfBinder
-    where TStrong : StrongGuid<TStrong>
-{
-    public override bool TryHandle(string value, out ModelBindingResult result)
-    {
-        // do something here
-        
-        if (StrongGuid<TStrong>.TryParse(value, out TStrong? strong))
-        {
-            result = ModelBindingResult.Success(strong);
-            return true;
-        }
-
-        result = ModelBindingResult.Failed();
-        return false;
-    }
-}
-```
+The binder treats missing or blank input as absent. When a nonblank value fails to parse, the
+binder adds an error to `ModelState` under the field name.
+See [custom binders](src/StrongOf.AspNetCore/readme.md#custom-binders) to restrict accepted formats.
 
 #### Usage with Minimal APIs
 
-All strong types implement `IParsable<TSelf>` and work as route/query parameters in Minimal APIs out of the box.
-Use the validation filter from `StrongOf.AspNetCore.MinimalApis` to automatically validate `IValidatable` parameters:
+Minimal APIs bind strong types from route and query parameters through `IParsable<TSelf>`.
+Add the validation filter to enforce domain rules after binding.
 
 ```csharp
 using StrongOf.AspNetCore.MinimalApis;
+using StrongOf.Domains.Networking;
 
-// Strong types work as route parameters out of the box
-app.MapGet("/users/{id}", (UserId id) => Results.Ok(id));
-
-// Register the endpoint filter for automatic validation of IValidatable types
-app.MapPost("/users", (EmailAddress email) => Results.Ok(email))
+app.MapGet("/users/{id}", (UserId id) => Results.Ok(id.Value));
+app.MapGet("/users", (EmailAddress email) => Results.Text(email.Value))
    .WithStrongOfValidation();
 ```
 
-#### Usage with OpenApi (.NET 9+)
+`WithStrongOfValidation()` inspects the handler signature at startup. It skips handlers without
+`IValidatable` parameters. If validation fails, the handler does not run. The HTTP 400 response
+includes all format errors keyed by parameter name, such as `errors.email`.
+
+#### Usage with OpenAPI (.NET 9+)
 
 Use the schema transformer from `StrongOf.AspNetCore.OpenApi` to correctly map strong types in OpenAPI specs:
 
@@ -411,14 +421,18 @@ Without the transformer, strong types are described as complex nested objects (e
 | `StrongChar<T>` | `string` | - |
 | `StrongDateTime<T>` | `string` | `date-time` |
 | `StrongDateTimeOffset<T>` | `string` | `date-time` |
-| `StrongTimeSpan<T>` | `string` | `duration` |
+| `StrongTimeSpan<T>` | `string` | `date-span` |
+
+`StrongChar` sets both length limits to 1. `StrongTimeSpan` uses the constant `c` format, for example `"1.02:03:04"`.
+The transformer describes `int`, `long` and `decimal` as numeric types. If your API uses `StrongOf.Json`,
+its converters write these values as quoted strings. Adjust the schemas if clients require an exact match.
 
 Mapping is resolved via the `IStrong*` marker interfaces, so custom strong types (including those from `StrongOf.Domains` or your own domain assemblies) are covered automatically without additional registration.
 
 ### Usage with Entity Framework Core
 
-The current adapter uses EF Core 8 and does not promise NativeAOT support for database operations.
-The core strong types remain usable without EF Core; see [adapter documentation](src/StrongOf.EntityFrameworkCore/readme.md).
+The adapter uses the EF Core major version matching your [target framework](#build-and-test).
+See the [adapter documentation](src/StrongOf.EntityFrameworkCore/readme.md) for NativeAOT limitations.
 
 Install [StrongOf.EntityFrameworkCore](https://NuBrowse.com/packages/StrongOf.EntityFrameworkCore) for first-class EF Core integration with a generic value converter that works for all strong types - no per-type converter classes needed.
 
@@ -557,9 +571,11 @@ This section shows how to migrate existing hand-written strong types to the v3 g
 
 #### 1) Basic type migration
 
-Before (v2 / hand-written):
+The hand-written version defines the factory explicitly.
 
 ```csharp
+using StrongOf;
+
 public sealed class UserId(Guid value) : StrongGuid<UserId>(value), IStrongOf<Guid, UserId>
 {
     public static UserId Create(Guid value) => new(value);
@@ -602,7 +618,7 @@ public partial class Email
 
 #### 3) Interop for other source generators
 
-If other generators in your solution need explicit primitive metadata, add:
+If another generator reads the primitive type from the attribute constructor, use `typeof` as your single marker.
 
 ```csharp
 using StrongOf.SourceGeneration;
@@ -610,8 +626,6 @@ using StrongOf.SourceGeneration;
 [Strong(typeof(Guid))]
 public partial class UserId;
 ```
-
-`[Strong(typeof(...))]` is supported by StrongOf itself and is also useful as stable metadata for external generators.
 
 #### 4) Quick migration checklist
 
@@ -619,32 +633,6 @@ public partial class UserId;
 - Remove hand-written static `Create` methods (generator emits them)
 - Keep only domain logic in partial class bodies
 - Build and run tests to confirm behavior parity
-
-### Interop metadata for other source generators
-
-If you use additional source generators and want to expose the primitive target type as explicit
-metadata, you can use `Strong(typeof(...))` directly as your single marker:
-
-```csharp
-using StrongOf.SourceGeneration;
-
-[Strong(typeof(Guid))]
-public partial class UserId;
-```
-
-`StrongAttribute` (non-generic form) is supported by StrongOf's generator and also works well as explicit primitive metadata for external generators.
-
-If you want to keep the classic hand-written form, you still can - but you must declare the explicit
-`IStrongOf<TTarget, TStrong>` contract yourself:
-
-```csharp
-public sealed class UserId(Guid value) : StrongGuid<UserId>(value), IStrongOf<Guid, UserId>
-{
-    public static UserId Create(Guid value) => new(value);
-}
-```
-
-The generator does exactly this for you.
 
 ## Native AOT and trimming
 
@@ -657,7 +645,7 @@ Current packages require .NET 9 or later; .NET 8 is no longer a target framework
 | Package | NativeAOT scope |
 |---------|-----------------|
 | `StrongOf` | Supported; AOT and trimming analyzers enabled |
-| `StrongOf.Json` | Supported with a generated `JsonSerializerContext`; see the JSON example below |
+| `StrongOf.Json` | Supported with a generated `JsonSerializerContext` as shown in the [JSON example](#usage-with-json) |
 | `StrongOf.Domains` | Supported; platform-dependent operations still depend on OS data such as time zones |
 | `StrongOf.SourceGenerators` | Runs at build time, not inside the native application |
 | `StrongOf.AspNetCore` | No package-wide guarantee; MVC is unsupported by NativeAOT |
@@ -697,7 +685,7 @@ Framework dependencies are selected per target framework:
 | `net11.0` | 11.0.0 | 11.0.0 | 3.11.0 |
 
 `net9.0` remains available for compatibility; Microsoft's support ended on November 10, 2026.
-The source generator continues to target `netstandard2.0` and uses Roslyn 5.12 from the .NET 11 SDK.
+The source generator targets `netstandard2.0` and compiles against Roslyn 4.12.0 for compatibility with .NET 9 SDK hosts.
 BenchmarkDotNet uses the 0.16 preview line for its .NET 11 runtime support.
 
 ```sh
@@ -705,7 +693,19 @@ dotnet build -c Release
 dotnet test -c Release --no-build
 ```
 
-CI requires **100% line and branch coverage** across the six runtime packages and the source generator. Run `just test-cov` or `pwsh -File tools/Test-Coverage.ps1` for the same Release check. It merges executable source lines and branches across the .NET 9, 10 and 11 test runs and writes the individual reports under `TestResults/`.
+[PR validation](.github/workflows/pr-validation.yml) runs for pull requests targeting `main` when they
+are opened, reopened, updated with new commits or marked ready for review. GitHub shows the job as
+skipped while the PR is a draft. Marking it ready starts validation without another push.
+
+CI requires **100% line and branch coverage** across the six runtime packages and the source generator.
+After a Release build, run the following command in place of `dotnet test` to check coverage locally.
+
+```sh
+pwsh -File tools/Test-Coverage.ps1 -NoBuild
+```
+
+The script merges coverage across .NET 9, 10 and 11 and writes individual reports under `TestResults/`.
+To include the build, omit `-NoBuild` or run `just test-cov`.
 
 ## Release
 
@@ -713,10 +713,19 @@ Published packages and release notes are available on [GitHub Releases](https://
 
 ## Benchmark
 
-The historical measurements below include .NET 8 for comparison. Current packages and benchmark jobs
-target .NET 9, 10, and 11 only.
+List the available benchmarks, then use a filter to run a subset in Release mode.
 
-Since the strong types created here can still be instantiated with `new()`, this also means an enormous performance advantage over libraries that have to work with `Activator.CreateInstance` or `Expression.New`.
+```sh
+dotnet run --project perf/StrongOf.Benchmarks -c Release -f net11.0 -- --list flat
+dotnet run --project perf/StrongOf.Benchmarks -c Release -f net11.0 -- --filter '*StrongTextBenchmark*'
+```
+
+[StrongTextBenchmark](perf/StrongOf.Benchmarks/StrongParse/StrongTextBenchmark.cs) measures execution time
+and allocations for IP and MAC address validation, MAC normalization and comparison, JSON parsing and other
+text operations. Use the same hardware, runtime and filter when comparing changes.
+
+<details>
+<summary>Historical construction benchmarks (.NET 8 through .NET 11 Preview 3)</summary>
 
 ```shell
 BenchmarkDotNet v0.16.0-nightly.20260501.510, Windows 10 (10.0.19045.7184/22H2/2022Update)
@@ -773,19 +782,18 @@ Memory: 61,64 GB Total, 37,06 GB Available
 | String_From | .NET 11.0 | 1.876 ns | 0.0322 ns | 0.0251 ns |  1.00 | 0.0014 |      24 B |
 ```
 
+</details>
+
 ## Samples
 
 The [Native AOT sample](samples/StrongOf.NativeAot/readme.md) demonstrates generated types, JSON serialization and native publishing.
 
 ## FAQ
 
-__Why no records?__
+**Why does StrongOf use classes?**
 
-Records (currently) have a few disadvantages, which is why they are not suitable for this type of class. For example, it is currently not possible to validly inherit `GetHashCode`. `sealed` on `GetHashCode` is only available if the record itself is `sealed`, which does not make sense here.
-
-__Why no structs?__
-
-Structs cannot be used in all scenarios, e.g. with ASP.NET Core Action parameters.
+Wrappers inherit their parsing, equality and conversion behavior from base classes such as `StrongGuid<T>`.
+Structs and records cannot inherit from these classes. The generator reports `STRONG006` for records.
 
 ## Maintained
 

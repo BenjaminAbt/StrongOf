@@ -64,6 +64,14 @@ public class StrongDoubleJsonConverterTests
     }
 
     [Fact]
+    public void SplitEscapedNumberIsParsedAsInvariant()
+    {
+        Utf8JsonReader reader = SegmentedJson.CreateReader("\"12\\u00", "2E5\"");
+        Assert.True(reader.Read());
+        Assert.Equal(12.5, _converter.Read(ref reader, typeof(TestDoubleOf), _options)?.Value);
+    }
+
+    [Fact]
     public void QuotedPrimitiveIsParsed()
     {
         _options.Converters.Add(_converter);

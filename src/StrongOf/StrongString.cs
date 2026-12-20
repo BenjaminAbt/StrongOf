@@ -35,10 +35,10 @@ namespace StrongOf;
 /// }
 ///
 /// // Create instances
-/// var email = new Email("user@example.com");         // Fastest
-/// var email = Email.From("user@example.com");        // For generic scenarios
-/// var trimmed = Email.FromTrimmed("  user@example.com  "); // Auto-trim
-/// var empty = Email.Empty();                         // Cached empty instance
+/// Email email = new("user@example.com");         // Fastest
+/// Email email = Email.From("user@example.com");        // For generic scenarios
+/// Email trimmed = Email.FromTrimmed("  user@example.com  "); // Auto-trim
+/// Email empty = Email.Empty();                         // Cached empty instance
 /// </code>
 /// </example>
 /// <param name="Value">The underlying <see cref="string"/> value.</param>
@@ -53,11 +53,11 @@ public abstract partial class StrongString<TStrong>(string Value)
     /// <returns>The underlying <see cref="string"/> value.</returns>
     /// <example>
     /// <code>
-    /// var email = new Email("user@example.com");
+    /// Email email = new("user@example.com");
     /// string rawString = email.AsString(); // "user@example.com"
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public string AsString() => Value;
 
     /// <summary>
@@ -79,7 +79,7 @@ public abstract partial class StrongString<TStrong>(string Value)
     /// </code>
     /// </example>
     [return: NotNullIfNotNull(nameof(value))]
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static TStrong? FromNullable(string? value)
     {
         if (value is not null)
@@ -110,7 +110,7 @@ public abstract partial class StrongString<TStrong>(string Value)
     /// Console.WriteLine(empty.IsEmpty()); // true
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static TStrong FromTrimmed(string value)
     {
         string trimmed = value.Trim();
@@ -134,7 +134,7 @@ public abstract partial class StrongString<TStrong>(string Value)
     /// }
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool TryParse(string? content, [NotNullWhen(true)] out TStrong? strong)
     {
         if (content is not null)
@@ -160,7 +160,7 @@ public abstract partial class StrongString<TStrong>(string Value)
     /// <exception cref="ArgumentException">
     /// <paramref name="other"/> is not of type <typeparamref name="TStrong"/>.
     /// </exception>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public int CompareTo(object? other)
     {
         if (other is null)
@@ -170,7 +170,7 @@ public abstract partial class StrongString<TStrong>(string Value)
 
         if (other is TStrong otherStrong)
         {
-            return string.CompareOrdinal(Value, otherStrong.Value);
+            return CompareValue(otherStrong.Value);
         }
 
         throw new ArgumentException($"Object is not a {typeof(TStrong)}", nameof(other));
@@ -185,7 +185,7 @@ public abstract partial class StrongString<TStrong>(string Value)
     /// zero if they are equal;
     /// a positive value if this instance follows <paramref name="other"/>.
     /// </returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public int CompareTo(TStrong? other)
     {
         if (other is null)
@@ -193,8 +193,18 @@ public abstract partial class StrongString<TStrong>(string Value)
             return 1;
         }
 
-        return string.CompareOrdinal(Value, other.Value);
+        return CompareValue(other.Value);
     }
+
+    /// <summary>
+    /// Compares the stored value with another value of the same strong type.
+    /// Types with custom equality must order equivalent values together.
+    /// </summary>
+    protected virtual int CompareValue(string other) => string.CompareOrdinal(Value, other);
+
+    /// <inheritdoc />
+    public override bool Equals(StrongOf<string, TStrong>? other)
+        => other is TStrong typed && Equals(typed);
 
     /// <summary>
     /// Determines whether the specified strong type instance is equal to the current instance.
@@ -205,13 +215,13 @@ public abstract partial class StrongString<TStrong>(string Value)
     /// </returns>
     /// <example>
     /// <code>
-    /// var email1 = new Email("user@example.com");
-    /// var email2 = new Email("user@example.com");
+    /// Email email1 = new("user@example.com");
+    /// Email email2 = new("user@example.com");
     /// bool areEqual = email1.Equals(email2); // true
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
-    public bool Equals(TStrong? other)
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public virtual bool Equals(TStrong? other)
     {
         if (other is null)
         {
@@ -228,7 +238,7 @@ public abstract partial class StrongString<TStrong>(string Value)
     /// <returns>
     /// <c>true</c> if the specified object is equal to the current instance; otherwise, <c>false</c>.
     /// </returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public override bool Equals(object? obj)
         => obj is TStrong other && Equals(other);
 
@@ -236,14 +246,22 @@ public abstract partial class StrongString<TStrong>(string Value)
     /// Returns a hash code for this instance.
     /// </summary>
     /// <returns>A hash code for this instance.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public override int GetHashCode()
         => Value.GetHashCode(StringComparison.Ordinal);
 
     /// <summary>
-    /// Cached empty instance for performance. Created once per concrete type.
+    /// Holds the cached empty instance, created once per concrete type on first use of <see cref="Empty"/>.
     /// </summary>
-    private static readonly TStrong s_empty = From("");
+    /// <remarks>
+    /// A nested holder keeps the instance out of this type's static initializer. If the concrete
+    /// type's factory rejects empty values, only <see cref="Empty"/> fails instead of every static
+    /// member of the type throwing <see cref="TypeInitializationException"/>.
+    /// </remarks>
+    private static class EmptyHolder
+    {
+        internal static TStrong Instance { get; } = From("");
+    }
 
     /// <summary>
     /// Returns a cached instance representing an empty <see cref="string"/>.
@@ -261,7 +279,7 @@ public abstract partial class StrongString<TStrong>(string Value)
     /// </example>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static TStrong Empty()
-        => s_empty;
+        => EmptyHolder.Instance;
 
     /// <summary>
     /// Determines whether the underlying <see cref="string"/> is empty.
@@ -273,14 +291,14 @@ public abstract partial class StrongString<TStrong>(string Value)
     /// </remarks>
     /// <example>
     /// <code>
-    /// var email = Email.Empty();
+    /// Email email = Email.Empty();
     /// bool isEmpty = email.IsEmpty(); // true
     ///
-    /// var whitespace = new Email("   ");
+    /// Email whitespace = new("   ");
     /// bool isWhitespaceEmpty = whitespace.IsEmpty(); // false (contains whitespace)
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsEmpty()
         => Value.Length == 0;
 
@@ -293,7 +311,7 @@ public abstract partial class StrongString<TStrong>(string Value)
     /// <param name="provider">An optional format provider (unused for string types).</param>
     /// <returns>A new instance of <typeparamref name="TStrong"/>.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="s"/> is <c>null</c>.</exception>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static TStrong Parse(string s, IFormatProvider? provider)
     {
         ArgumentNullException.ThrowIfNull(s);
@@ -307,7 +325,7 @@ public abstract partial class StrongString<TStrong>(string Value)
     /// <param name="provider">An optional format provider (unused for string types).</param>
     /// <param name="result">When this method returns, contains the parsed strong type if successful; otherwise, <c>null</c>.</param>
     /// <returns><c>true</c> if <paramref name="s"/> is not <c>null</c>; otherwise, <c>false</c>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool TryParse([NotNullWhen(true)] string? s, IFormatProvider? provider, [MaybeNullWhen(false)] out TStrong result)
     {
         if (s is not null)
@@ -328,9 +346,9 @@ public abstract partial class StrongString<TStrong>(string Value)
     /// <param name="s">The character span to parse.</param>
     /// <param name="provider">An optional format provider (unused for string types).</param>
     /// <returns>A new instance of <typeparamref name="TStrong"/>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static TStrong Parse(ReadOnlySpan<char> s, IFormatProvider? provider)
-        => From(s.ToString());
+        => s.IsEmpty ? Empty() : From(s.ToString());
 
     /// <summary>
     /// Tries to parse a character span to create a new instance of the strong type.
@@ -339,10 +357,10 @@ public abstract partial class StrongString<TStrong>(string Value)
     /// <param name="provider">An optional format provider (unused for string types).</param>
     /// <param name="result">When this method returns, contains the parsed strong type if successful; otherwise, <c>null</c>.</param>
     /// <returns>Always <c>true</c> for string types, since any character span is a valid string.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool TryParse(ReadOnlySpan<char> s, IFormatProvider? provider, [MaybeNullWhen(false)] out TStrong result)
     {
-        result = From(s.ToString());
+        result = s.IsEmpty ? Empty() : From(s.ToString());
         return true;
     }
 
@@ -354,12 +372,12 @@ public abstract partial class StrongString<TStrong>(string Value)
     /// <returns>A read-only span over the underlying string characters.</returns>
     /// <example>
     /// <code>
-    /// var email = new Email("user@example.com");
+    /// Email email = new("user@example.com");
     /// ReadOnlySpan&lt;char&gt; span = email.AsSpan();
     /// int atIndex = span.IndexOf('@');
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public ReadOnlySpan<char> AsSpan()
         => Value.AsSpan();
 }

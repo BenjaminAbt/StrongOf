@@ -17,7 +17,7 @@ namespace StrongOf.Domains.Postal;
 /// </remarks>
 /// <example>
 /// <code>
-/// var zipCode = new ZipCode("12345");
+/// ZipCode zipCode = new("12345");
 /// bool isValid = zipCode.IsValidFormat();
 /// </code>
 /// </example>
@@ -30,7 +30,7 @@ public sealed partial class ZipCode : IValidatable
     /// Validates whether the ZIP code has a valid format (non-empty alphanumeric with optional spaces/hyphens).
     /// </summary>
     /// <returns><c>true</c> if the ZIP code format is valid; otherwise, <c>false</c>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsValidFormat()
     {
         if (string.IsNullOrWhiteSpace(Value))
@@ -40,7 +40,7 @@ public sealed partial class ZipCode : IValidatable
 
         foreach (char c in Value)
         {
-            if (!char.IsLetterOrDigit(c) && c != ' ' && c != '-')
+            if (!char.IsAsciiLetterOrDigit(c) && c != ' ' && c != '-')
             {
                 return false;
             }
@@ -58,14 +58,14 @@ public sealed partial class ZipCode : IValidatable
     /// <returns><c>true</c> if the ZIP code is a valid US format; otherwise, <c>false</c>.</returns>
     /// <example>
     /// <code>
-    /// var zip = new ZipCode("12345");
+    /// ZipCode zip = new("12345");
     /// bool isValid = zip.IsValidUsFormat(); // true
     ///
-    /// var zip2 = new ZipCode("12345-6789");
+    /// ZipCode zip2 = new("12345-6789");
     /// bool isValid2 = zip2.IsValidUsFormat(); // true
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsValidUsFormat()
     {
         if (string.IsNullOrWhiteSpace(Value))
@@ -74,7 +74,7 @@ public sealed partial class ZipCode : IValidatable
         }
 
         // 5-digit format
-        if (Value.Length == 5 && Value.All(char.IsDigit))
+        if (Value.Length == 5 && IsAsciiDigits(Value))
         {
             return true;
         }
@@ -82,7 +82,7 @@ public sealed partial class ZipCode : IValidatable
         // 5+4 format (12345-6789): position 5 must be '-' and both slices must be digits.
         if (Value.Length == 10 && Value[5] == '-')
         {
-            return Value[..5].All(char.IsDigit) && Value[6..].All(char.IsDigit);
+            return IsAsciiDigits(Value.AsSpan(0, 5)) && IsAsciiDigits(Value.AsSpan(6));
         }
 
         return false;
@@ -92,7 +92,7 @@ public sealed partial class ZipCode : IValidatable
     /// Gets a normalized version of the ZIP code (uppercase, trimmed).
     /// </summary>
     /// <returns>The normalized ZIP code.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public string GetNormalized()
         => Value.Trim().ToUpperInvariant();
     /// <summary>
@@ -104,7 +104,7 @@ public sealed partial class ZipCode : IValidatable
     /// otherwise, <see langword="null"/>.
     /// </param>
     /// <returns><see langword="true"/> if the value is non-null and passes <see cref="IsValidFormat"/>; otherwise, <see langword="false"/>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool TryCreate(string? value, [NotNullWhen(true)] out ZipCode? result)
     {
         if (value is not null)
@@ -119,4 +119,7 @@ public sealed partial class ZipCode : IValidatable
         result = null;
         return false;
     }
+
+    private static bool IsAsciiDigits(ReadOnlySpan<char> value)
+        => !value.ContainsAnyExceptInRange('0', '9');
 }

@@ -34,51 +34,52 @@ namespace StrongOf;
 /// }
 ///
 /// // Create instances
-/// var duration = new Duration(TimeSpan.FromMinutes(30));         // Fastest
-/// var duration = Duration.From(TimeSpan.FromMinutes(30));        // For generic scenarios
+/// Duration duration = new(TimeSpan.FromMinutes(30));         // Fastest
+/// Duration duration = Duration.From(TimeSpan.FromMinutes(30));        // For generic scenarios
 /// </code>
 /// </example>
 /// <param name="Value">The underlying <see cref="TimeSpan"/> value.</param>
 public abstract partial class StrongTimeSpan<TStrong>(TimeSpan Value)
         : StrongOf<TimeSpan, TStrong>(Value), IComparable, IComparable<TStrong>, IEquatable<TStrong>, IStrongTimeSpan,
-          IParsable<TStrong>, ISpanParsable<TStrong>, IFormattable
+          IParsable<TStrong>, ISpanParsable<TStrong>, IFormattable, ISpanFormattable,
+          IUtf8SpanFormattable
     where TStrong : StrongTimeSpan<TStrong>, IStrongOf<TimeSpan, TStrong>
 {
     /// <summary>
     /// Gets the underlying <see cref="TimeSpan"/> value.
     /// </summary>
     /// <returns>The underlying <see cref="TimeSpan"/> value.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public TimeSpan AsTimeSpan() => Value;
 
     /// <summary>
     /// Gets the total number of days represented by this instance.
     /// </summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public double TotalDays() => Value.TotalDays;
 
     /// <summary>
     /// Gets the total number of hours represented by this instance.
     /// </summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public double TotalHours() => Value.TotalHours;
 
     /// <summary>
     /// Gets the total number of minutes represented by this instance.
     /// </summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public double TotalMinutes() => Value.TotalMinutes;
 
     /// <summary>
     /// Gets the total number of seconds represented by this instance.
     /// </summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public double TotalSeconds() => Value.TotalSeconds;
 
     /// <summary>
     /// Gets the total number of milliseconds represented by this instance.
     /// </summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public double TotalMilliseconds() => Value.TotalMilliseconds;
 
     /// <summary>
@@ -90,7 +91,7 @@ public abstract partial class StrongTimeSpan<TStrong>(TimeSpan Value)
     /// otherwise, <c>null</c>.
     /// </returns>
     [return: NotNullIfNotNull(nameof(value))]
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static TStrong? FromNullable(TimeSpan? value)
     {
         if (value.HasValue)
@@ -114,7 +115,7 @@ public abstract partial class StrongTimeSpan<TStrong>(TimeSpan Value)
     /// <exception cref="ArgumentException">
     /// <paramref name="other"/> is not of type <typeparamref name="TStrong"/>.
     /// </exception>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public int CompareTo(object? other)
     {
         if (other is null)
@@ -139,7 +140,7 @@ public abstract partial class StrongTimeSpan<TStrong>(TimeSpan Value)
     /// zero if they are equal;
     /// a positive value if this instance follows <paramref name="other"/>.
     /// </returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public int CompareTo(TStrong? other)
     {
         if (other is null)
@@ -157,7 +158,7 @@ public abstract partial class StrongTimeSpan<TStrong>(TimeSpan Value)
     /// <returns>
     /// <c>true</c> if the specified instance is equal to the current instance; otherwise, <c>false</c>.
     /// </returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool Equals(TStrong? other)
     {
         if (other is null)
@@ -175,7 +176,7 @@ public abstract partial class StrongTimeSpan<TStrong>(TimeSpan Value)
     /// <returns>
     /// <c>true</c> if the specified object is equal to the current instance; otherwise, <c>false</c>.
     /// </returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public override bool Equals(object? obj)
         => obj is TStrong other && Equals(other);
 
@@ -183,7 +184,7 @@ public abstract partial class StrongTimeSpan<TStrong>(TimeSpan Value)
     /// Returns a hash code for this instance.
     /// </summary>
     /// <returns>A hash code for this instance.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public override int GetHashCode()
         => Value.GetHashCode();
 
@@ -197,7 +198,7 @@ public abstract partial class StrongTimeSpan<TStrong>(TimeSpan Value)
     /// </param>
     /// <param name="formatProvider">An optional format provider for culture-specific parsing.</param>
     /// <returns><c>true</c> if parsing succeeded; otherwise, <c>false</c>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool TryParse(ReadOnlySpan<char> content, [NotNullWhen(true)] out TStrong? strong, IFormatProvider? formatProvider = null)
     {
         if (TimeSpan.TryParse(content, formatProvider, out TimeSpan value))
@@ -218,7 +219,7 @@ public abstract partial class StrongTimeSpan<TStrong>(TimeSpan Value)
     /// <param name="format">A standard or custom TimeSpan format string.</param>
     /// <param name="formatProvider">An object that provides culture-specific formatting information.</param>
     /// <returns>The formatted string representation of the value.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public string ToString(string? format, IFormatProvider? formatProvider)
         => Value.ToString(format, formatProvider);
 
@@ -232,7 +233,7 @@ public abstract partial class StrongTimeSpan<TStrong>(TimeSpan Value)
     /// <returns>A new instance of <typeparamref name="TStrong"/>.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="s"/> is <c>null</c>.</exception>
     /// <exception cref="FormatException"><paramref name="s"/> is not a valid TimeSpan.</exception>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static TStrong Parse(string s, IFormatProvider? provider)
     {
         ArgumentNullException.ThrowIfNull(s);
@@ -246,7 +247,7 @@ public abstract partial class StrongTimeSpan<TStrong>(TimeSpan Value)
     /// <param name="provider">An optional format provider for culture-specific parsing.</param>
     /// <param name="result">When this method returns, contains the parsed strong type if successful; otherwise, <c>null</c>.</param>
     /// <returns><c>true</c> if parsing succeeded; otherwise, <c>false</c>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool TryParse([NotNullWhen(true)] string? s, IFormatProvider? provider, [MaybeNullWhen(false)] out TStrong result)
     {
         if (s is not null && TimeSpan.TryParse(s, provider, out TimeSpan value))
@@ -268,7 +269,7 @@ public abstract partial class StrongTimeSpan<TStrong>(TimeSpan Value)
     /// <param name="provider">An optional format provider for culture-specific parsing.</param>
     /// <returns>A new instance of <typeparamref name="TStrong"/>.</returns>
     /// <exception cref="FormatException">The span is not a valid TimeSpan.</exception>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static TStrong Parse(ReadOnlySpan<char> s, IFormatProvider? provider)
         => From(TimeSpan.Parse(s, provider));
 
@@ -279,7 +280,7 @@ public abstract partial class StrongTimeSpan<TStrong>(TimeSpan Value)
     /// <param name="provider">An optional format provider for culture-specific parsing.</param>
     /// <param name="result">When this method returns, contains the parsed strong type if successful; otherwise, <c>null</c>.</param>
     /// <returns><c>true</c> if parsing succeeded; otherwise, <c>false</c>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool TryParse(ReadOnlySpan<char> s, IFormatProvider? provider, [MaybeNullWhen(false)] out TStrong result)
     {
         if (TimeSpan.TryParse(s, provider, out TimeSpan value))
@@ -291,4 +292,35 @@ public abstract partial class StrongTimeSpan<TStrong>(TimeSpan Value)
         result = default;
         return false;
     }
+
+    // ISpanFormattable
+
+    /// <summary>
+    /// Tries to format the underlying value into the provided span of characters.
+    /// </summary>
+    /// <param name="destination">The span in which to write this instance's value formatted as a span of characters.</param>
+    /// <param name="charsWritten">When this method returns, contains the number of characters that were written in <paramref name="destination"/>.</param>
+    /// <param name="format">A span containing the characters that represent a standard or custom format string.</param>
+    /// <param name="provider">An optional object that supplies culture-specific formatting information.</param>
+    /// <returns><c>true</c> if the formatting was successful; otherwise, <c>false</c>.</returns>
+    /// <remarks>
+    /// Enables allocation-free string interpolation (e.g. <c>$"{id}"</c>) and span-based formatting.
+    /// </remarks>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public bool TryFormat(Span<char> destination, out int charsWritten, ReadOnlySpan<char> format, IFormatProvider? provider)
+        => Value.TryFormat(destination, out charsWritten, format, provider);
+
+    // IUtf8SpanFormattable
+
+    /// <summary>
+    /// Tries to format the underlying value into the provided span of UTF-8 bytes.
+    /// </summary>
+    /// <param name="utf8Destination">The span in which to write this instance's value formatted as a span of UTF-8 bytes.</param>
+    /// <param name="bytesWritten">When this method returns, contains the number of bytes that were written in <paramref name="utf8Destination"/>.</param>
+    /// <param name="format">A span containing the characters that represent a standard or custom format string.</param>
+    /// <param name="provider">An optional object that supplies culture-specific formatting information.</param>
+    /// <returns><c>true</c> if the formatting was successful; otherwise, <c>false</c>.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public bool TryFormat(Span<byte> utf8Destination, out int bytesWritten, ReadOnlySpan<char> format, IFormatProvider? provider)
+        => Value.TryFormat(utf8Destination, out bytesWritten, format, provider);
 }

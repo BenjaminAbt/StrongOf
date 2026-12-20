@@ -27,6 +27,7 @@ public class StrongFromCollectionBenchmark
 
     private Guid[] _guidArray = null!;
     private List<Guid> _guidList = null!;
+    private IEnumerable<Guid> _projection = null!;
 
     [GlobalSetup]
     public void Setup()
@@ -37,6 +38,7 @@ public class StrongFromCollectionBenchmark
             _guidArray[i] = Guid.NewGuid();
         }
         _guidList = new List<Guid>(_guidArray);
+        _projection = Enumerable.Range(0, Count).Select(i => _guidArray[i]);
     }
 
     [Benchmark(Baseline = true)]
@@ -58,4 +60,9 @@ public class StrongFromCollectionBenchmark
     [BenchmarkCategory("FromList")]
     public int From_IEnumerable_List()
         => TestStrongGuid.From((IEnumerable<Guid>)_guidList)!.Count;
+
+    [Benchmark]
+    [BenchmarkCategory("FromProjection")]
+    public int From_IEnumerable_Projection()
+        => TestStrongGuid.From(_projection).Count;
 }

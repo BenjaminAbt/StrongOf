@@ -46,15 +46,24 @@ public abstract class StrongOfBinder : IModelBinder
         bindingContext.ModelState.SetModelValue(modelName, valueProviderResult);
         string? value = valueProviderResult.FirstValue;
 
-        // Empty input is treated as "no meaningful value" to align with standard MVC
-        // binder behavior and avoid forcing StrongOf parsing for blank fields.
-        if (string.IsNullOrEmpty(value))
+        // Empty or whitespace-only input is treated as "no meaningful value", matching MVC's
+        // SimpleTypeModelBinder and avoiding forcing StrongOf parsing for blank fields.
+        if (string.IsNullOrWhiteSpace(value))
         {
             return Task.CompletedTask;
         }
 
         // Both success and failure paths provide a concrete ModelBindingResult.
-        TryHandle(value, out ModelBindingResult result);
+        if (!TryHandle(value, out ModelBindingResult result))
+        {
+            // A failed result alone does not invalidate ModelState; report the invalid value like
+            // MVC's built-in binders do ("The value 'abc' is not valid for Id.").
+            ModelMetadata metadata = bindingContext.ModelMetadata;
+            bindingContext.ModelState.TryAddModelError(
+                modelName,
+                metadata.ModelBindingMessageProvider.AttemptedValueIsInvalidAccessor(value, metadata.GetDisplayName()));
+        }
+
         bindingContext.Result = result;
 
         return Task.CompletedTask;

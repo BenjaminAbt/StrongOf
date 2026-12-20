@@ -35,14 +35,14 @@ namespace StrongOf;
 /// }
 ///
 /// // Create instances
-/// var price = new Price(99.99m);         // Fastest
-/// var price = Price.From(99.99m);        // For generic scenarios
+/// Price price = new(99.99m);         // Fastest
+/// Price price = Price.From(99.99m);        // For generic scenarios
 /// </code>
 /// </example>
 /// <param name="Value">The underlying <see cref="decimal"/> value.</param>
 public abstract partial class StrongDecimal<TStrong>(decimal Value)
         : StrongOf<decimal, TStrong>(Value), IComparable, IComparable<TStrong>, IEquatable<TStrong>, IStrongDecimal,
-          IParsable<TStrong>, ISpanParsable<TStrong>, IFormattable,
+          IParsable<TStrong>, ISpanParsable<TStrong>, IFormattable, ISpanFormattable,
           IUtf8SpanFormattable, IUtf8SpanParsable<TStrong>
     where TStrong : StrongDecimal<TStrong>, IStrongOf<decimal, TStrong>
 {
@@ -52,11 +52,11 @@ public abstract partial class StrongDecimal<TStrong>(decimal Value)
     /// <returns>The underlying <see cref="decimal"/> value.</returns>
     /// <example>
     /// <code>
-    /// var price = new Price(99.99m);
+    /// Price price = new(99.99m);
     /// decimal rawValue = price.AsDecimal(); // 99.99
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public decimal AsDecimal() => Value;
 
     /// <summary>
@@ -74,7 +74,7 @@ public abstract partial class StrongDecimal<TStrong>(decimal Value)
     /// </code>
     /// </example>
     [return: NotNullIfNotNull(nameof(value))]
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static TStrong? FromNullable(decimal? value)
     {
         if (value.HasValue)
@@ -98,7 +98,7 @@ public abstract partial class StrongDecimal<TStrong>(decimal Value)
     /// <exception cref="ArgumentException">
     /// <paramref name="other"/> is not of type <typeparamref name="TStrong"/>.
     /// </exception>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public int CompareTo(object? other)
     {
         if (other is null)
@@ -123,7 +123,7 @@ public abstract partial class StrongDecimal<TStrong>(decimal Value)
     /// zero if they are equal;
     /// a positive value if this instance follows <paramref name="other"/>.
     /// </returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public int CompareTo(TStrong? other)
     {
         if (other is null)
@@ -143,12 +143,12 @@ public abstract partial class StrongDecimal<TStrong>(decimal Value)
     /// </returns>
     /// <example>
     /// <code>
-    /// var price1 = new Price(99.99m);
-    /// var price2 = new Price(99.99m);
+    /// Price price1 = new(99.99m);
+    /// Price price2 = new(99.99m);
     /// bool areEqual = price1.Equals(price2); // true
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool Equals(TStrong? other)
     {
         if (other is null)
@@ -166,7 +166,7 @@ public abstract partial class StrongDecimal<TStrong>(decimal Value)
     /// <returns>
     /// <c>true</c> if the specified object is equal to the current instance; otherwise, <c>false</c>.
     /// </returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public override bool Equals(object? obj)
         => obj is TStrong other && Equals(other);
 
@@ -174,7 +174,7 @@ public abstract partial class StrongDecimal<TStrong>(decimal Value)
     /// Returns a hash code for this instance.
     /// </summary>
     /// <returns>A hash code for this instance.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public override int GetHashCode()
         => Value.GetHashCode();
 
@@ -196,7 +196,7 @@ public abstract partial class StrongDecimal<TStrong>(decimal Value)
     /// }
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool TryParse(ReadOnlySpan<char> content, [NotNullWhen(true)] out TStrong? strong, IFormatProvider? formatProvider = null)
     {
         if (decimal.TryParse(content, formatProvider, out decimal value))
@@ -219,7 +219,7 @@ public abstract partial class StrongDecimal<TStrong>(decimal Value)
     /// otherwise, <c>null</c>.
     /// </param>
     /// <returns><c>true</c> if parsing succeeded; otherwise, <c>false</c>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool TryParse(ReadOnlySpan<char> content, IFormatProvider? provider, [NotNullWhen(true)] out TStrong? strong)
     {
         if (decimal.TryParse(content, provider, out decimal value))
@@ -251,7 +251,7 @@ public abstract partial class StrongDecimal<TStrong>(decimal Value)
     /// }
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool TryParse(ReadOnlySpan<char> content, NumberStyles numberStyles, IFormatProvider? provider, [NotNullWhen(true)] out TStrong? strong)
     {
         if (decimal.TryParse(content, numberStyles, provider, out decimal value))
@@ -271,12 +271,12 @@ public abstract partial class StrongDecimal<TStrong>(decimal Value)
     /// <returns>The formatted string representation of the value.</returns>
     /// <example>
     /// <code>
-    /// var price = new Price(1234.5m);
+    /// Price price = new(1234.5m);
     /// string formatted = price.ToString("C2"); // "$1,234.50" (culture-dependent)
     /// string fixed2 = price.ToString("F2");    // "1234.50"
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public string ToString(string format) => Value.ToString(format);
 
     /// <summary>
@@ -285,7 +285,7 @@ public abstract partial class StrongDecimal<TStrong>(decimal Value)
     /// <param name="format">A standard or custom numeric format string.</param>
     /// <param name="formatProvider">An object that provides culture-specific formatting information.</param>
     /// <returns>The formatted string representation of the value.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public string ToString(string? format, IFormatProvider? formatProvider) => Value.ToString(format, formatProvider);
 
     // IParsable<TStrong>
@@ -298,7 +298,7 @@ public abstract partial class StrongDecimal<TStrong>(decimal Value)
     /// <returns>A new instance of <typeparamref name="TStrong"/>.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="s"/> is <c>null</c>.</exception>
     /// <exception cref="FormatException"><paramref name="s"/> is not a valid decimal.</exception>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static TStrong Parse(string s, IFormatProvider? provider)
     {
         ArgumentNullException.ThrowIfNull(s);
@@ -312,7 +312,7 @@ public abstract partial class StrongDecimal<TStrong>(decimal Value)
     /// <param name="provider">An optional format provider for culture-specific parsing.</param>
     /// <param name="result">When this method returns, contains the parsed strong type if successful; otherwise, <c>null</c>.</param>
     /// <returns><c>true</c> if parsing succeeded; otherwise, <c>false</c>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool TryParse([NotNullWhen(true)] string? s, IFormatProvider? provider, [MaybeNullWhen(false)] out TStrong result)
     {
         if (s is not null && decimal.TryParse(s, provider, out decimal value))
@@ -334,7 +334,7 @@ public abstract partial class StrongDecimal<TStrong>(decimal Value)
     /// <param name="provider">An optional format provider for culture-specific parsing.</param>
     /// <returns>A new instance of <typeparamref name="TStrong"/>.</returns>
     /// <exception cref="FormatException">The span is not a valid decimal.</exception>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static TStrong Parse(ReadOnlySpan<char> s, IFormatProvider? provider)
         => From(decimal.Parse(s, provider));
 
@@ -348,9 +348,9 @@ public abstract partial class StrongDecimal<TStrong>(decimal Value)
     /// <param name="format">A standard or custom numeric format string.</param>
     /// <param name="provider">An object that provides culture-specific formatting information.</param>
     /// <returns><c>true</c> if the formatting was successful; otherwise, <c>false</c>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool TryFormat(Span<byte> utf8Destination, out int bytesWritten, ReadOnlySpan<char> format, IFormatProvider? provider)
-        => ((IUtf8SpanFormattable)Value).TryFormat(utf8Destination, out bytesWritten, format, provider);
+        => Value.TryFormat(utf8Destination, out bytesWritten, format, provider);
 
     // IUtf8SpanParsable<TStrong>
 
@@ -360,7 +360,7 @@ public abstract partial class StrongDecimal<TStrong>(decimal Value)
     /// <param name="utf8Text">The UTF-8 encoded text to parse.</param>
     /// <param name="provider">An optional format provider for culture-specific parsing.</param>
     /// <returns>A new instance of <typeparamref name="TStrong"/>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static TStrong Parse(ReadOnlySpan<byte> utf8Text, IFormatProvider? provider)
         => From(decimal.Parse(utf8Text, provider));
 
@@ -371,7 +371,7 @@ public abstract partial class StrongDecimal<TStrong>(decimal Value)
     /// <param name="provider">An optional format provider for culture-specific parsing.</param>
     /// <param name="result">When this method returns, contains the parsed strong type if successful; otherwise, <c>null</c>.</param>
     /// <returns><c>true</c> if parsing succeeded; otherwise, <c>false</c>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool TryParse(ReadOnlySpan<byte> utf8Text, IFormatProvider? provider, [MaybeNullWhen(false)] out TStrong result)
     {
         if (decimal.TryParse(utf8Text, provider, out decimal value))
@@ -383,4 +383,21 @@ public abstract partial class StrongDecimal<TStrong>(decimal Value)
         result = default;
         return false;
     }
+
+    // ISpanFormattable
+
+    /// <summary>
+    /// Tries to format the underlying value into the provided span of characters.
+    /// </summary>
+    /// <param name="destination">The span in which to write this instance's value formatted as a span of characters.</param>
+    /// <param name="charsWritten">When this method returns, contains the number of characters that were written in <paramref name="destination"/>.</param>
+    /// <param name="format">A span containing the characters that represent a standard or custom format string.</param>
+    /// <param name="provider">An optional object that supplies culture-specific formatting information.</param>
+    /// <returns><c>true</c> if the formatting was successful; otherwise, <c>false</c>.</returns>
+    /// <remarks>
+    /// Enables allocation-free string interpolation (e.g. <c>$"{id}"</c>) and span-based formatting.
+    /// </remarks>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public bool TryFormat(Span<char> destination, out int charsWritten, ReadOnlySpan<char> format, IFormatProvider? provider)
+        => Value.TryFormat(destination, out charsWritten, format, provider);
 }

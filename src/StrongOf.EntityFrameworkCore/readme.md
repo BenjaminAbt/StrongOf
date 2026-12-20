@@ -5,7 +5,7 @@ Seamlessly persist strong types like `UserId`, `Email`, or `Amount` to and from 
 
 ## NativeAOT boundary
 
-This adapter currently depends on EF Core 8 and does not guarantee NativeAOT support for database operations.
+The adapter uses EF Core 9, 10 or 11 to match the target framework. NativeAOT support for database operations depends on EF Core and your provider.
 The core StrongOf factories are AOT-compatible, but that does not make EF Core model discovery, query
 compilation, providers or materialization compatible. Code analysis is enabled on this adapter without
 marking the assembly `IsAotCompatible`.

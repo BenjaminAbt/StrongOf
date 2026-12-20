@@ -25,13 +25,21 @@ public class StrongCharJsonConverter<TStrong> : JsonConverter<TStrong>
     /// </returns>
     public override TStrong? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
-        string? value = reader.GetString();
-        if (string.IsNullOrEmpty(value) is false && StrongChar<TStrong>.TryParse(value, null, out TStrong? strong))
+        // A single UTF-16 code unit needs at most six JSON bytes (\uXXXX).
+        const int MaxLength = 6;
+        if (reader.TokenType == JsonTokenType.Null)
         {
-            return strong;
+            return null;
         }
 
-        return null;
+        if (reader.TokenType == JsonTokenType.String &&
+            (reader.HasValueSequence ? reader.ValueSequence.Length : reader.ValueSpan.Length) > MaxLength)
+        {
+            return null;
+        }
+
+        Span<char> buffer = stackalloc char[MaxLength];
+        return reader.CopyString(buffer) == 1 ? TStrong.Create(buffer[0]) : null;
     }
 
     /// <summary>
@@ -41,5 +49,5 @@ public class StrongCharJsonConverter<TStrong> : JsonConverter<TStrong>
     /// <param name="strong">The value to write.</param>
     /// <param name="options">Options to control the serializer behavior during writing.</param>
     public override void Write(Utf8JsonWriter writer, TStrong strong, JsonSerializerOptions options)
-        => writer.WriteStringValue(strong.Value.ToString());
+        => writer.WriteStringValue(stackalloc char[] { strong.Value });
 }

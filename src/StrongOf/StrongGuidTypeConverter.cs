@@ -25,4 +25,28 @@ public class StrongGuidTypeConverter<TStrong> : TypeConverter
             string s when Guid.TryParse(s, out Guid parsed) => StrongOf<Guid, TStrong>.From(parsed),
             _ => base.ConvertFrom(context, culture, value)
         };
+
+    /// <inheritdoc />
+    /// <remarks>Supports conversion to <see cref="Guid"/> and to <see cref="string"/> (invariant culture when <c>culture</c> is <c>null</c>).</remarks>
+    public override bool CanConvertTo(ITypeDescriptorContext? context, Type? destinationType)
+        => destinationType == typeof(Guid) || destinationType == typeof(string) || base.CanConvertTo(context, destinationType);
+
+    /// <inheritdoc />
+    public override object? ConvertTo(ITypeDescriptorContext? context, CultureInfo? culture, object? value, Type destinationType)
+    {
+        if (value is TStrong strong)
+        {
+            if (destinationType == typeof(Guid))
+            {
+                return strong.Value;
+            }
+
+            if (destinationType == typeof(string))
+            {
+                return strong.Value.ToString();
+            }
+        }
+
+        return base.ConvertTo(context, culture, value, destinationType);
+    }
 }

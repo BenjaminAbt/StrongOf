@@ -23,7 +23,7 @@ namespace StrongOf.Domains.People;
 /// </remarks>
 /// <example>
 /// <code>
-/// var phone = new PhoneNumber("+1-555-123-4567");
+/// PhoneNumber phone = new("+1-555-123-4567");
 /// string normalized = phone.GetNormalized();
 /// </code>
 /// </example>
@@ -36,7 +36,7 @@ public sealed partial class PhoneNumber : IValidatable
     /// Regular expression pattern for validating phone numbers.
     /// Supports formats like: +1-555-123-4567, (555) 123-4567, 555.123.4567, +49 123 456789
     /// </summary>
-    [GeneratedRegex(@"^[\+]?[(]?[0-9]{1,4}[)]?[-\s\.]?[(]?[0-9]{1,4}[)]?[-\s\.]?[0-9]{1,9}([-\s\.]?[0-9]{1,9})*$", RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 1000)]
+    [GeneratedRegex(@"\A\+?\(?[0-9]{1,4}\)?[-. ]?\(?[0-9]{1,4}\)?[-. ]?[0-9]{1,9}(?:[-. ]?[0-9]{1,9})*\z", RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 1000)]
     private static partial Regex PhoneRegex();
 
     /// <summary>
@@ -49,11 +49,11 @@ public sealed partial class PhoneNumber : IValidatable
     /// <returns><c>true</c> if the phone number format is valid; otherwise, <c>false</c>.</returns>
     /// <example>
     /// <code>
-    /// var phone = new PhoneNumber("+1-555-123-4567");
+    /// PhoneNumber phone = new("+1-555-123-4567");
     /// bool isValid = phone.IsValidFormat(); // true
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsValidFormat()
         => !string.IsNullOrWhiteSpace(Value) && PhoneRegex().IsMatch(Value);
 
@@ -67,11 +67,10 @@ public sealed partial class PhoneNumber : IValidatable
     /// <returns>A normalized phone number string.</returns>
     /// <example>
     /// <code>
-    /// var phone = new PhoneNumber("+1-555-123-4567");
+    /// PhoneNumber phone = new("+1-555-123-4567");
     /// string normalized = phone.GetNormalized(); // "+15551234567"
     /// </code>
     /// </example>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
     public string GetNormalized()
     {
         if (string.IsNullOrWhiteSpace(Value))
@@ -79,20 +78,25 @@ public sealed partial class PhoneNumber : IValidatable
             return string.Empty;
         }
 
-        // Keep the international marker if present and normalize everything else to digits.
-        bool hasPlus = Value.StartsWith('+');
-        string digitsOnly = DigitsOnlyRegex().Replace(Value, string.Empty);
-        return hasPlus ? "+" + digitsOnly : digitsOnly;
-    }
+        // Keep the international marker if present and normalize everything else to ASCII digits.
+        ReadOnlySpan<char> chars = Value.AsSpan();
+        Span<char> buffer = chars.Length <= 128 ? stackalloc char[chars.Length] : new char[chars.Length];
+        int length = 0;
+        if (chars[0] == '+')
+        {
+            buffer[length++] = '+';
+        }
 
-    /// <summary>
-    /// Removes every non-digit character from a phone number string.
-    /// </summary>
-    /// <remarks>
-    /// Kept as a generated regex to reuse compiled matching logic on hot normalization paths.
-    /// </remarks>
-    [GeneratedRegex(@"[^\d]", RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 1000)]
-    private static partial Regex DigitsOnlyRegex();
+        foreach (char c in chars)
+        {
+            if (char.IsAsciiDigit(c))
+            {
+                buffer[length++] = c;
+            }
+        }
+
+        return new string(buffer[..length]);
+    }
 
     /// <summary>
     /// Tries to create a new instance if <paramref name="value"/> satisfies the format constraint.
@@ -103,7 +107,7 @@ public sealed partial class PhoneNumber : IValidatable
     /// otherwise, <see langword="null"/>.
     /// </param>
     /// <returns><see langword="true"/> if the value is non-null and passes <see cref="IsValidFormat"/>; otherwise, <see langword="false"/>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool TryCreate(string? value, [NotNullWhen(true)] out PhoneNumber? result)
     {
         if (value is not null)
