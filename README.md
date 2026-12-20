@@ -791,6 +791,10 @@ Structs cannot be used in all scenarios, e.g. with ASP.NET Core Action parameter
 
 [Benjamin Abt](https://benjamin-abt.com)
 
+## Contributing
+
+See the [contributing guide](CONTRIBUTING.md) and the [Contributor License Agreement](CLA.md) before opening a pull request.
+
 ## License
 
 [MIT](LICENSE)
