@@ -799,6 +799,10 @@ Structs and records cannot inherit from these classes. The generator reports `ST
 
 [Benjamin Abt](https://benjamin-abt.com)
 
+## Contributing
+
+See the [contributing guide](CONTRIBUTING.md) and the [Contributor License Agreement](CLA.md) before opening a pull request.
+
 ## License
 
 [MIT](LICENSE)
