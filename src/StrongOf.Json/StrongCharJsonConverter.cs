@@ -32,7 +32,7 @@ public class StrongCharJsonConverter<TStrong> : JsonConverter<TStrong>
             return null;
         }
 
-        if (reader.TokenType == JsonTokenType.String &&
+        if (reader.TokenType is JsonTokenType.String or JsonTokenType.PropertyName &&
             (reader.HasValueSequence ? reader.ValueSequence.Length : reader.ValueSpan.Length) > MaxLength)
         {
             return null;
@@ -50,4 +50,12 @@ public class StrongCharJsonConverter<TStrong> : JsonConverter<TStrong>
     /// <param name="options">Options to control the serializer behavior during writing.</param>
     public override void Write(Utf8JsonWriter writer, TStrong strong, JsonSerializerOptions options)
         => writer.WriteStringValue(stackalloc char[] { strong.Value });
+
+    /// <inheritdoc />
+    public override TStrong ReadAsPropertyName(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+        => JsonValue.RequireKey(Read(ref reader, typeToConvert, options));
+
+    /// <inheritdoc />
+    public override void WriteAsPropertyName(Utf8JsonWriter writer, TStrong value, JsonSerializerOptions options)
+        => writer.WritePropertyName(stackalloc char[] { value.Value });
 }

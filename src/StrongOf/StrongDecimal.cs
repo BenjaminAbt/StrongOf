@@ -46,6 +46,8 @@ public abstract partial class StrongDecimal<TStrong>(decimal Value)
           IUtf8SpanFormattable, IUtf8SpanParsable<TStrong>
     where TStrong : StrongDecimal<TStrong>, IStrongOf<decimal, TStrong>
 {
+    internal const NumberStyles DefaultStyles = NumberStyles.Number & ~NumberStyles.AllowThousands;
+
     /// <summary>
     /// Gets the underlying <see cref="decimal"/> value.
     /// </summary>
@@ -199,7 +201,7 @@ public abstract partial class StrongDecimal<TStrong>(decimal Value)
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool TryParse(ReadOnlySpan<char> content, [NotNullWhen(true)] out TStrong? strong, IFormatProvider? formatProvider = null)
     {
-        if (decimal.TryParse(content, formatProvider, out decimal value))
+        if (decimal.TryParse(content, DefaultStyles, formatProvider, out decimal value))
         {
             strong = From(value);
             return true;
@@ -222,7 +224,7 @@ public abstract partial class StrongDecimal<TStrong>(decimal Value)
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool TryParse(ReadOnlySpan<char> content, IFormatProvider? provider, [NotNullWhen(true)] out TStrong? strong)
     {
-        if (decimal.TryParse(content, provider, out decimal value))
+        if (decimal.TryParse(content, DefaultStyles, provider, out decimal value))
         {
             strong = From(value);
             return true;
@@ -302,7 +304,7 @@ public abstract partial class StrongDecimal<TStrong>(decimal Value)
     public static TStrong Parse(string s, IFormatProvider? provider)
     {
         ArgumentNullException.ThrowIfNull(s);
-        return From(decimal.Parse(s, provider));
+        return From(decimal.Parse(s, DefaultStyles, provider));
     }
 
     /// <summary>
@@ -315,7 +317,7 @@ public abstract partial class StrongDecimal<TStrong>(decimal Value)
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool TryParse([NotNullWhen(true)] string? s, IFormatProvider? provider, [MaybeNullWhen(false)] out TStrong result)
     {
-        if (s is not null && decimal.TryParse(s, provider, out decimal value))
+        if (s is not null && decimal.TryParse(s, DefaultStyles, provider, out decimal value))
         {
             result = From(value);
             return true;
@@ -336,7 +338,7 @@ public abstract partial class StrongDecimal<TStrong>(decimal Value)
     /// <exception cref="FormatException">The span is not a valid decimal.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static TStrong Parse(ReadOnlySpan<char> s, IFormatProvider? provider)
-        => From(decimal.Parse(s, provider));
+        => From(decimal.Parse(s, DefaultStyles, provider));
 
     // IUtf8SpanFormattable
 
@@ -362,7 +364,7 @@ public abstract partial class StrongDecimal<TStrong>(decimal Value)
     /// <returns>A new instance of <typeparamref name="TStrong"/>.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static TStrong Parse(ReadOnlySpan<byte> utf8Text, IFormatProvider? provider)
-        => From(decimal.Parse(utf8Text, provider));
+        => From(decimal.Parse(utf8Text, DefaultStyles, provider));
 
     /// <summary>
     /// Tries to parse a UTF-8 byte span to create a new instance of the strong type.
@@ -374,7 +376,7 @@ public abstract partial class StrongDecimal<TStrong>(decimal Value)
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool TryParse(ReadOnlySpan<byte> utf8Text, IFormatProvider? provider, [MaybeNullWhen(false)] out TStrong result)
     {
-        if (decimal.TryParse(utf8Text, provider, out decimal value))
+        if (decimal.TryParse(utf8Text, DefaultStyles, provider, out decimal value))
         {
             result = From(value);
             return true;

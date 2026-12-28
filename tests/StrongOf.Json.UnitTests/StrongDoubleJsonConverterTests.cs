@@ -77,4 +77,20 @@ public class StrongDoubleJsonConverterTests
         _options.Converters.Add(_converter);
         Assert.Equal(1.5, JsonSerializer.Deserialize<TestDoubleOf>("\"1.5\"", _options)!.Value);
     }
+
+    [Fact]
+    public void DictionaryKeyRoundTrips()
+    {
+        DictionaryKeyTests.RoundTrip(_converter, new TestDoubleOf(1.234567890123e-120));
+    }
+
+    [Theory]
+    [InlineData("\"1,5\"")]
+    [InlineData("\"1\\u002C5\"")]
+    [InlineData("\"1,234.56\"")]
+    public void RejectsAmbiguousNumbers(string input)
+    {
+        _options.Converters.Add(_converter);
+        Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<TestDoubleOf>(input, _options));
+    }
 }

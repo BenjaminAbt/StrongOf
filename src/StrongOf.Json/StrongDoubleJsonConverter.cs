@@ -2,6 +2,7 @@
 
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
 
 namespace StrongOf.Json;
 
@@ -41,4 +42,12 @@ public class StrongDoubleJsonConverter<TStrong> : JsonConverter<TStrong>
     /// <param name="options">Options to control the serializer behavior during writing.</param>
     public override void Write(Utf8JsonWriter writer, TStrong strong, JsonSerializerOptions options)
         => writer.WriteNumberValue(strong.Value);
+
+    /// <inheritdoc />
+    public override TStrong ReadAsPropertyName(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+        => JsonValue.RequireKey(Read(ref reader, typeToConvert, options));
+
+    /// <inheritdoc />
+    public override void WriteAsPropertyName(Utf8JsonWriter writer, TStrong value, JsonSerializerOptions options)
+        => JsonMetadataServices.DoubleConverter.WriteAsPropertyName(writer, value.Value, options);
 }

@@ -55,7 +55,10 @@ public sealed partial class PhoneNumber : IValidatable
     /// </example>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsValidFormat()
-        => !string.IsNullOrWhiteSpace(Value) && PhoneRegex().IsMatch(Value);
+        => IsValidValue(Value);
+
+    private static bool IsValidValue(string value)
+        => !string.IsNullOrWhiteSpace(value) && PhoneRegex().IsMatch(value);
 
     /// <summary>
     /// Gets a normalized version of the phone number containing only digits and optional leading +.
@@ -110,16 +113,7 @@ public sealed partial class PhoneNumber : IValidatable
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool TryCreate(string? value, [NotNullWhen(true)] out PhoneNumber? result)
     {
-        if (value is not null)
-        {
-            PhoneNumber candidate = new(value);
-            if (candidate.IsValidFormat())
-            {
-                result = candidate;
-                return true;
-            }
-        }
-        result = null;
-        return false;
+        result = value is not null && IsValidValue(value) ? new(value) : null;
+        return result is not null;
     }
 }

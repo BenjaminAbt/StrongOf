@@ -2,6 +2,7 @@
 
 using System.Text.Json;
 using BenchmarkDotNet.Attributes;
+using StrongOf.Domains.Finance;
 using StrongOf.Domains.Networking;
 using StrongOf.Domains.People;
 using StrongOf.Domains.Software;
@@ -22,6 +23,15 @@ public class StrongTextBenchmark
     private readonly StrongDoubleJsonConverter<TestStrongDouble> _doubleConverter = new();
     private readonly StrongCharJsonConverter<Letter> _letterConverter = new();
     private readonly StrongTimeSpanJsonConverter<Duration> _durationConverter = new();
+
+    [Benchmark]
+    public bool RejectPort() => Port.TryCreate(70000, out _);
+
+    [Benchmark]
+    public bool RejectCurrencyCode() => CurrencyCode.TryCreate("11!", out _);
+
+    [Benchmark]
+    public bool RejectEmail() => EmailAddress.TryCreate("bad@", out _);
 
     [Benchmark]
     public int Major() => _version.TryGetMajor(out int major) ? major : -1;

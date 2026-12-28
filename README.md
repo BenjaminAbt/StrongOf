@@ -200,6 +200,11 @@ use the same comparison rules for equality, hashing and sorting. `Value` keeps t
 Valid MAC addresses also compare equally across compact, colon-separated and hyphen-separated forms.
 IPv4 input requires four decimal octets.
 
+`SemVer` sorts numeric components by magnitude and prereleases before releases.
+Use `ComparePrecedenceTo` to ignore build metadata. Default ordering breaks ties by exact spelling
+so distinct builds remain separate keys in sorted collections. Unchecked invalid versions sort
+before valid ones in ordinal order.
+
 ### Global usings
 
 Add the namespaces you use frequently to `GlobalUsings.cs`. The following imports cover the `User` example.
@@ -278,6 +283,7 @@ public partial class Email
 | `STRONG004` | Keep exactly one marker on the class. |
 | `STRONG005` | Remove type parameters from the class. The marker itself can be generic. |
 | `STRONG006` | Use a concrete, non-static class. Records and file-local classes are unsupported. |
+| `STRONG007` | Compare values of the same strong type. The bundled analyzer rejects accidental comparisons such as `tenantId == userId`. |
 
 ### Available marker attributes
 
@@ -343,7 +349,11 @@ precompiled domain types and wire formats.
 | `2026-01-15T10:30:00Z` | `10:30` UTC | `10:30` with offset `+00:00` |
 | `2026-01-15T10:30:00` | `10:30` with `DateTimeKind.Unspecified` | Rejected |
 
-Both converters write the round-trip `O` format. Use `Value.ToUniversalTime()` to convert a preserved offset to UTC.
+All eleven converters support strong types as JSON dictionary keys. Invalid keys throw `JsonException`.
+Use a decimal point without grouping separators in numeric strings. Quoted values like `"1,5"` throw
+`JsonException` to prevent accidental magnitude changes.
+
+Both timestamp converters write the round-trip `O` format. Use `Value.ToUniversalTime()` to convert a preserved offset to UTC.
 
 ### Usage with ASP.NET Core
 
@@ -390,9 +400,15 @@ app.MapGet("/users", (EmailAddress email) => Results.Text(email.Value))
    .WithStrongOfValidation();
 ```
 
-`WithStrongOfValidation()` inspects the handler signature at startup. It skips handlers without
-`IValidatable` parameters. If validation fails, the handler does not run. The HTTP 400 response
-includes all format errors keyed by parameter name, such as `errors.email`.
+`WithStrongOfValidation()` inspects the handler signature and JSON body contract at startup.
+It checks `IValidatable` parameters and nested values in request DTOs, arrays, lists and dictionaries.
+An invalid value stops the handler and returns HTTP 400. Error keys include the parameter name,
+JSON property names and zero-based indexes, for example `email`, `body.port` and `body.contacts[2]`.
+Null values are skipped. Configure required fields separately. Streaming request bodies
+(`IAsyncEnumerable<T>`) need validation as the handler consumes each item.
+
+Decimal and double route and query values use a decimal point without grouping separators.
+For example, `?rate=1.5` binds to 1.5 and `?rate=1,5` fails binding.
 
 #### Usage with OpenAPI (.NET 9+)
 
@@ -424,8 +440,9 @@ Without the transformer, strong types are described as complex nested objects (e
 | `StrongTimeSpan<T>` | `string` | `date-span` |
 
 `StrongChar` sets both length limits to 1. `StrongTimeSpan` uses the constant `c` format, for example `"1.02:03:04"`.
-The transformer describes `int`, `long` and `decimal` as numeric types. If your API uses `StrongOf.Json`,
-its converters write these values as quoted strings. Adjust the schemas if clients require an exact match.
+The table shows the default mappings. With the `StrongOf.Json` converters for `int`, `long` and
+`decimal`, the transformer reports `string` without a numeric format to match the serialized response.
+Custom converters can implement `IStrongOfQuotedNumberConverter` to declare the same wire format.
 
 Mapping is resolved via the `IStrong*` marker interfaces, so custom strong types (including those from `StrongOf.Domains` or your own domain assemblies) are covered automatically without additional registration.
 

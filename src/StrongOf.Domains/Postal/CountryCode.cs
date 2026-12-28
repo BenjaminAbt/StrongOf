@@ -46,13 +46,16 @@ public sealed partial class CountryCode : IValidatable, IEquatable<CountryCode>
     /// </example>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsValidFormat()
+        => IsValidValue(Value);
+
+    private static bool IsValidValue(string value)
     {
-        if (string.IsNullOrWhiteSpace(Value) || Value.Length != RequiredLength)
+        if (string.IsNullOrWhiteSpace(value) || value.Length != RequiredLength)
         {
             return false;
         }
 
-        return char.IsAsciiLetter(Value[0]) && char.IsAsciiLetter(Value[1]);
+        return char.IsAsciiLetter(value[0]) && char.IsAsciiLetter(value[1]);
     }
 
     /// <summary>
@@ -120,16 +123,7 @@ public sealed partial class CountryCode : IValidatable, IEquatable<CountryCode>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool TryCreate(string? value, [NotNullWhen(true)] out CountryCode? result)
     {
-        if (value is not null)
-        {
-            CountryCode candidate = new(value);
-            if (candidate.IsValidFormat())
-            {
-                result = candidate;
-                return true;
-            }
-        }
-        result = null;
-        return false;
+        result = value is not null && IsValidValue(value) ? new(value) : null;
+        return result is not null;
     }
 }

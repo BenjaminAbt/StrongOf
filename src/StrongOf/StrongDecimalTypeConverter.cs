@@ -31,7 +31,7 @@ public class StrongDecimalTypeConverter<TStrong> : TypeConverter
             double d when IsDecimalRange(d) => StrongOf<decimal, TStrong>.From((decimal)d),
             int i => StrongOf<decimal, TStrong>.From(i),
             long l => StrongOf<decimal, TStrong>.From(l),
-            string s when decimal.TryParse(s, NumberStyles.Number, culture ?? CultureInfo.InvariantCulture, out decimal parsed)
+            string s when decimal.TryParse(s, StrongDecimal<TStrong>.DefaultStyles, culture ?? CultureInfo.InvariantCulture, out decimal parsed)
                 => StrongOf<decimal, TStrong>.From(parsed),
             _ => base.ConvertFrom(context, culture, value)
         };

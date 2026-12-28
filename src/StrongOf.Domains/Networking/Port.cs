@@ -77,7 +77,10 @@ public sealed partial class Port : IValidatable
     /// <inheritdoc cref="IsValidFormat"/>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsValidRange()
-        => Value >= MinValue && Value <= MaxValue;
+        => IsValidValue(Value);
+
+    private static bool IsValidValue(int value)
+        => value >= MinValue && value <= MaxValue;
 
     /// <summary>
     /// Determines whether the port is a well-known port (0-1023).
@@ -120,8 +123,7 @@ public sealed partial class Port : IValidatable
     /// <returns><see langword="true"/> if the value passes <see cref="IsValidFormat"/>; otherwise, <see langword="false"/>.</returns>
     public static bool TryCreate(int value, [NotNullWhen(true)] out Port? result)
     {
-        Port candidate = new(value);
-        result = candidate.IsValidFormat() ? candidate : null;
+        result = IsValidValue(value) ? new(value) : null;
         return result is not null;
     }
 }

@@ -4,8 +4,10 @@ using System.Reflection.Emit;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Http.Metadata;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.Routing.Patterns;
+using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 using StrongOf.AspNetCore.MinimalApis;
 using Xunit;
@@ -26,6 +28,43 @@ public class StrongOfValidationFilterTests
         public static InvalidEmail Create(string value) => new(value);
 
         public bool IsValidFormat() => false;
+    }
+
+    private sealed class Request : IValidatable
+    {
+        public bool Accept { get; set; }
+        public bool IsValidFormat() => Accept;
+        public InvalidEmail? Email { get; set; }
+        public Request[] Children { get; set; } = [];
+    }
+
+    [Fact]
+    public async Task DirectFilterStopsAtReferenceCyclesAndSkipsUnrelatedParameters()
+    {
+        StrongOfValidationFilter filter = new();
+        using ServiceProvider services = new ServiceCollection().AddOptions().BuildServiceProvider();
+        DefaultHttpContext http = new() { RequestServices = services };
+        Request body = new() { Accept = true, Email = new InvalidEmail("invalid") };
+        body.Children = [body];
+        EndpointFilterInvocationContext context = EndpointFilterInvocationContext.Create(http, "other", body);
+        static ValueTask<object?> Next(EndpointFilterInvocationContext _) => ValueTask.FromResult<object?>("passed");
+
+        http.SetEndpoint(new Endpoint(null, EndpointMetadataCollection.Empty, "no body"));
+        Assert.Equal("passed", await filter.InvokeAsync(context, Next));
+
+        IAcceptsMetadata accepts = Substitute.For<IAcceptsMetadata>();
+        accepts.RequestType.Returns(typeof(string));
+        http.SetEndpoint(new Endpoint(null, new EndpointMetadataCollection(accepts), "plain body"));
+        Assert.Equal("passed", await filter.InvokeAsync(context, Next));
+
+        accepts.RequestType.Returns(typeof(Request));
+        body.Accept = false;
+        ValidationProblem problem = Assert.IsType<ValidationProblem>(await filter.InvokeAsync(context, Next));
+        Assert.Contains("Request", problem.ProblemDetails.Errors.Keys, StringComparer.Ordinal);
+        Assert.Contains("Request.email", problem.ProblemDetails.Errors.Keys, StringComparer.Ordinal);
+        body.Accept = true;
+        body.Email = null;
+        Assert.Equal("passed", await filter.InvokeAsync(context, Next));
     }
 
     [Theory]

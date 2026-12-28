@@ -39,7 +39,10 @@ public sealed partial class MimeType : IValidatable, IEquatable<MimeType>
     /// <returns><see langword="true"/> if the value matches the MIME type pattern (type/subtype); otherwise, <see langword="false"/>.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsValidFormat()
-        => !string.IsNullOrWhiteSpace(Value) && MimeTypeRegex().IsMatch(Value);
+        => IsValidValue(Value);
+
+    private static bool IsValidValue(string value)
+        => !string.IsNullOrWhiteSpace(value) && MimeTypeRegex().IsMatch(value);
 
     /// <summary>
     /// Gets the type part of the MIME type.
@@ -120,16 +123,7 @@ public sealed partial class MimeType : IValidatable, IEquatable<MimeType>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool TryCreate(string? value, [NotNullWhen(true)] out MimeType? result)
     {
-        if (value is not null)
-        {
-            MimeType candidate = new(value);
-            if (candidate.IsValidFormat())
-            {
-                result = candidate;
-                return true;
-            }
-        }
-        result = null;
-        return false;
+        result = value is not null && IsValidValue(value) ? new(value) : null;
+        return result is not null;
     }
 }

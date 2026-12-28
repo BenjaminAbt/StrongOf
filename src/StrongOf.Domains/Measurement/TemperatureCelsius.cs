@@ -52,7 +52,10 @@ public sealed partial class TemperatureCelsius : IValidatable
     /// <returns><see langword="true"/> if the value is between −273.15 and 1000 °C inclusive; otherwise, <see langword="false"/>.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsValidRange()
-        => Value >= MinValue && Value <= MaxValue;
+        => IsValidValue(Value);
+
+    private static bool IsValidValue(decimal value)
+        => value >= MinValue && value <= MaxValue;
 
     /// <summary>
     /// Converts the temperature to degrees Fahrenheit.
@@ -81,8 +84,7 @@ public sealed partial class TemperatureCelsius : IValidatable
     /// <returns><see langword="true"/> if the value passes <see cref="IsValidFormat"/>; otherwise, <see langword="false"/>.</returns>
     public static bool TryCreate(decimal value, [NotNullWhen(true)] out TemperatureCelsius? result)
     {
-        TemperatureCelsius candidate = new(value);
-        result = candidate.IsValidFormat() ? candidate : null;
+        result = IsValidValue(value) ? new(value) : null;
         return result is not null;
     }
 }

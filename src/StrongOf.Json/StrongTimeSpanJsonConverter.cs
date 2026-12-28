@@ -40,4 +40,12 @@ public class StrongTimeSpanJsonConverter<TStrong> : JsonConverter<TStrong>
     /// <param name="options">Options to control the serializer behavior during writing.</param>
     public override void Write(Utf8JsonWriter writer, TStrong strong, JsonSerializerOptions options)
         => JsonMetadataServices.TimeSpanConverter.Write(writer, strong.Value, options);
+
+    /// <inheritdoc />
+    public override TStrong ReadAsPropertyName(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+        => JsonValue.RequireKey(Read(ref reader, typeToConvert, options));
+
+    /// <inheritdoc />
+    public override void WriteAsPropertyName(Utf8JsonWriter writer, TStrong value, JsonSerializerOptions options)
+        => JsonMetadataServices.TimeSpanConverter.WriteAsPropertyName(writer, value.Value, options);
 }

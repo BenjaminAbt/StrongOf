@@ -51,7 +51,10 @@ public sealed partial class CountryName : IValidatable
     /// </returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsValidFormat()
-        => !string.IsNullOrWhiteSpace(Value) && Value.Length >= MinLength && Value.Length <= MaxLength && CountryNameRegex().IsMatch(Value);
+        => IsValidValue(Value);
+
+    private static bool IsValidValue(string value)
+        => !string.IsNullOrWhiteSpace(value) && value.Length >= MinLength && value.Length <= MaxLength && CountryNameRegex().IsMatch(value);
 
     /// <summary>
     /// Returns the country name in uppercase.
@@ -72,16 +75,7 @@ public sealed partial class CountryName : IValidatable
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool TryCreate(string? value, [NotNullWhen(true)] out CountryName? result)
     {
-        if (value is not null)
-        {
-            CountryName candidate = new(value);
-            if (candidate.IsValidFormat())
-            {
-                result = candidate;
-                return true;
-            }
-        }
-        result = null;
-        return false;
+        result = value is not null && IsValidValue(value) ? new(value) : null;
+        return result is not null;
     }
 }

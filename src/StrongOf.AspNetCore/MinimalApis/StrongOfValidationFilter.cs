@@ -2,6 +2,7 @@
 
 using System.Reflection;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Metadata;
 
 namespace StrongOf.AspNetCore.MinimalApis;
 
@@ -17,7 +18,7 @@ namespace StrongOf.AspNetCore.MinimalApis;
 /// </para>
 /// <para>
 /// Prefer <see cref="StrongOfEndpointExtensions.WithStrongOfValidation"/>: it inspects the handler
-/// signature once at startup, skips endpoints without <see cref="IValidatable"/> parameters entirely
+/// signature and JSON body contract once at startup, skips endpoints without validation checks
 /// and reports errors under the parameter names.
 /// </para>
 /// </remarks>
@@ -35,15 +36,22 @@ public sealed class StrongOfValidationFilter : IEndpointFilter
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(next);
 
+        HttpContext http = context.HttpContext;
+        Type? bodyType = http.GetEndpoint()?.Metadata.GetMetadata<IAcceptsMetadata>()?.RequestType;
+
         // Index loop: enumerating IList<object?> through foreach would allocate an enumerator per request.
         IList<object?> arguments = context.Arguments;
         Dictionary<string, string[]>? errors = null;
         for (int i = 0; i < arguments.Count; i++)
         {
-            if (arguments[i] is IValidatable validatable && !validatable.IsValidFormat())
+            object? argument = arguments[i];
+            if (bodyType is not null && bodyType.IsInstanceOfType(argument))
             {
-                Type type = validatable.GetType();
-                AddError(ref errors, type.Name, type);
+                JsonBodyValidation.Create(bodyType, http.RequestServices)?.Validate(argument, bodyType.Name, ref errors);
+            }
+            else if (argument is IValidatable validatable && !validatable.IsValidFormat())
+            {
+                AddError(validatable, validatable.GetType().Name, ref errors);
             }
         }
 
@@ -51,24 +59,27 @@ public sealed class StrongOfValidationFilter : IEndpointFilter
     }
 
     /// <summary>
-    /// Builds a filter for the endpoint described by <paramref name="factoryContext"/> that validates only the
-    /// parameters whose declared type implements <see cref="IValidatable"/>.
+    /// Builds a filter for validatable parameters and JSON request bodies.
     /// </summary>
     /// <param name="factoryContext">The endpoint filter factory context.</param>
+    /// <param name="bodyType">The request body type inferred by ASP.NET Core.</param>
     /// <param name="next">The next filter in the pipeline.</param>
     /// <returns><paramref name="next"/> itself if the handler has no validatable parameters; otherwise, a validating filter.</returns>
-    internal static EndpointFilterDelegate Create(EndpointFilterFactoryContext factoryContext, EndpointFilterDelegate next)
+    internal static EndpointFilterDelegate Create(EndpointFilterFactoryContext factoryContext, EndpointFilterDelegate next, Type? bodyType)
     {
         ParameterInfo[] parameters = factoryContext.MethodInfo.GetParameters();
         List<ValidatedParameter>? validated = null;
         for (int i = 0; i < parameters.Length; i++)
         {
             Type parameterType = parameters[i].ParameterType;
-            if (typeof(IValidatable).IsAssignableFrom(parameterType))
+            JsonBodyValidation? body = parameterType == bodyType
+                ? JsonBodyValidation.Create(parameterType, factoryContext.ApplicationServices)
+                : null;
+            if (body is not null || typeof(IValidatable).IsAssignableFrom(parameterType))
             {
                 string name = parameters[i].Name ?? parameterType.Name;
                 validated ??= [];
-                validated.Add(new ValidatedParameter(i, name));
+                validated.Add(new ValidatedParameter(i, name, body));
             }
         }
 
@@ -85,9 +96,14 @@ public sealed class StrongOfValidationFilter : IEndpointFilter
             Dictionary<string, string[]>? errors = null;
             foreach (ValidatedParameter check in checks)
             {
-                if (arguments[check.Index] is IValidatable validatable && !validatable.IsValidFormat())
+                object? argument = arguments[check.Index];
+                if (check.Body is not null)
                 {
-                    AddError(ref errors, check.Name, validatable.GetType());
+                    check.Body.Validate(argument, check.Name, ref errors);
+                }
+                else if (argument is IValidatable validatable && !validatable.IsValidFormat())
+                {
+                    AddError(validatable, check.Name, ref errors);
                 }
             }
 
@@ -95,11 +111,11 @@ public sealed class StrongOfValidationFilter : IEndpointFilter
         };
     }
 
-    private static void AddError(ref Dictionary<string, string[]>? errors, string key, Type type)
+    internal static void AddError(IValidatable value, string key, ref Dictionary<string, string[]>? errors)
     {
         errors ??= new Dictionary<string, string[]>(StringComparer.Ordinal);
-        errors[key] = [$"Invalid value for {type.Name}."];
+        errors[key] = [$"Invalid value for {value.GetType().Name}."];
     }
 
-    private readonly record struct ValidatedParameter(int Index, string Name);
+    private readonly record struct ValidatedParameter(int Index, string Name, JsonBodyValidation? Body);
 }

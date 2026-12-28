@@ -32,13 +32,16 @@ public sealed partial class ZipCode : IValidatable
     /// <returns><c>true</c> if the ZIP code format is valid; otherwise, <c>false</c>.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsValidFormat()
+        => IsValidValue(Value);
+
+    private static bool IsValidValue(string value)
     {
-        if (string.IsNullOrWhiteSpace(Value))
+        if (string.IsNullOrWhiteSpace(value))
         {
             return false;
         }
 
-        foreach (char c in Value)
+        foreach (char c in value)
         {
             if (!char.IsAsciiLetterOrDigit(c) && c != ' ' && c != '-')
             {
@@ -107,17 +110,8 @@ public sealed partial class ZipCode : IValidatable
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool TryCreate(string? value, [NotNullWhen(true)] out ZipCode? result)
     {
-        if (value is not null)
-        {
-            ZipCode candidate = new(value);
-            if (candidate.IsValidFormat())
-            {
-                result = candidate;
-                return true;
-            }
-        }
-        result = null;
-        return false;
+        result = value is not null && IsValidValue(value) ? new(value) : null;
+        return result is not null;
     }
 
     private static bool IsAsciiDigits(ReadOnlySpan<char> value)

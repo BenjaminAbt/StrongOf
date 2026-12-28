@@ -51,7 +51,10 @@ public sealed partial class BirthYear : IValidatable
     /// <returns><see langword="true"/> if the value is between 1900 and 2100 inclusive; otherwise, <see langword="false"/>.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsValidRange()
-        => Value >= MinYear && Value <= MaxYear;
+        => IsValidValue(Value);
+
+    private static bool IsValidValue(int value)
+        => value >= MinYear && value <= MaxYear;
 
     /// <summary>
     /// Determines whether the year is a leap year.
@@ -72,8 +75,7 @@ public sealed partial class BirthYear : IValidatable
     /// <returns><see langword="true"/> if the value passes <see cref="IsValidFormat"/>; otherwise, <see langword="false"/>.</returns>
     public static bool TryCreate(int value, [NotNullWhen(true)] out BirthYear? result)
     {
-        BirthYear candidate = new(value);
-        result = candidate.IsValidFormat() ? candidate : null;
+        result = IsValidValue(value) ? new(value) : null;
         return result is not null;
     }
 }

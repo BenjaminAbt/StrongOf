@@ -49,7 +49,10 @@ public sealed partial class Latitude : IValidatable
     /// <inheritdoc cref="IsValidFormat"/>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsValidRange()
-        => Value >= MinValue && Value <= MaxValue;
+        => IsValidValue(Value);
+
+    private static bool IsValidValue(decimal value)
+        => value >= MinValue && value <= MaxValue;
 
     /// <summary>
     /// Clamps the latitude to the valid range [<see cref="MinValue"/>, <see cref="MaxValue"/>].
@@ -70,8 +73,7 @@ public sealed partial class Latitude : IValidatable
     /// <returns><see langword="true"/> if the value passes <see cref="IsValidFormat"/>; otherwise, <see langword="false"/>.</returns>
     public static bool TryCreate(decimal value, [NotNullWhen(true)] out Latitude? result)
     {
-        Latitude candidate = new(value);
-        result = candidate.IsValidFormat() ? candidate : null;
+        result = IsValidValue(value) ? new(value) : null;
         return result is not null;
     }
 }

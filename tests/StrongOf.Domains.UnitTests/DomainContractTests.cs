@@ -67,6 +67,9 @@ public sealed class DomainContractTests
     [Fact]
     public void DomainEdgeCasesHandleEmptyAndMalformedInputs()
     {
+        Assert.False(TimeZoneId.TryCreate("  ", out _));
+        Assert.False(Url.TryCreate("  ", out _));
+        Assert.False(Url.TryCreate("relative/path", out _));
         Assert.Equal(string.Empty, new Iban("D").GetCountryCode());
         Assert.False(new LanguageCode("").IsValidFormat());
         Assert.Equal("#FFF", new ColorHex("#fff").Normalize());
@@ -93,6 +96,7 @@ public sealed class DomainContractTests
     public void ValidationInterfaceUsesDomainRules()
     {
         IValidatable[] valid = [new Age(30), new MiddleName("Jane"), new Port(80),
+            new HeightCm(180), new WeightKg(65), new TemperatureCelsius(20), new BirthYear(1990),
             new Networking.HttpMethod("GET"), new FilePath("file.txt"), new TimeZoneId("UTC")];
         Assert.All(valid, value => Assert.True(value.IsValidFormat()));
         Assert.True(new Duration(TimeSpan.Zero).IsZero());

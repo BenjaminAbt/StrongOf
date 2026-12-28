@@ -29,6 +29,15 @@ public class TimeZoneIdTests
     }
 
     [Fact]
+    public void FactoryRejectsUnknownZonesAndPreservesValidIdentifiers()
+    {
+        Assert.False(TimeZoneId.TryCreate("Not/AZone", out TimeZoneId? missing));
+        Assert.Null(missing);
+        Assert.True(TimeZoneId.TryCreate(TimeZoneInfo.Utc.Id, out TimeZoneId? utc));
+        Assert.Equal(TimeZoneInfo.Utc.Id, utc.Value);
+    }
+
+    [Fact]
     public void TryGetTimeZone_ReturnsExpected()
     {
         TimeZoneId id = new TimeZoneId(TimeZoneInfo.Utc.Id);

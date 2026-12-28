@@ -28,6 +28,7 @@ public sealed class UserDto
 }
 
 [JsonSerializable(typeof(UserDto))]
+[JsonSerializable(typeof(Dictionary<UserId, int>), TypeInfoPropertyName = "UserCounts")]
 internal partial class AppJsonContext : JsonSerializerContext;
 ```
 
@@ -82,7 +83,23 @@ overloads in NativeAOT applications; pass the generated `JsonTypeInfo<T>` or `Js
 
 DateTimeOffset input accepts seconds with zero to seven fractional digits and either `Z` or an explicit
 offset (`+02:00`, `-05:30`). Output uses the round-trip `o` format. An input without an offset is rejected.
-The existing converters return `null` for unparseable string values; callers must validate required fields.
+
+Numeric strings use a decimal point without grouping separators. A comma in a numeric string
+such as `"1,5"` raises `JsonException`. Other unparseable string values keep the `null` result.
+Validate required fields separately.
+
+## Dictionary keys
+
+All eleven converters also read and write JSON property names. Register the converter on the key
+type or in the serializer options. Include the containing dictionary in the generated metadata
+when using a `JsonSerializerContext`.
+
+```csharp
+Dictionary<UserId, int> counts = new() { [UserId.From(Guid.NewGuid())] = 42 };
+string json = JsonSerializer.Serialize(counts, AppJsonContext.Default.UserCounts);
+```
+
+A malformed key raises `JsonException`. String keys preserve their spelling, including empty strings.
 
 ## Executable example
 

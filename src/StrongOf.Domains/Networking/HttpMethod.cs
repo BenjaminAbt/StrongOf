@@ -43,7 +43,10 @@ public sealed partial class HttpMethod : IValidatable
     /// </returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsStandard()
-        => !string.IsNullOrWhiteSpace(Value) && s_standardMethods.Contains(Value);
+        => IsValidValue(Value);
+
+    private static bool IsValidValue(string value)
+        => !string.IsNullOrWhiteSpace(value) && s_standardMethods.Contains(value);
 
     /// <summary>
     /// Validates whether the HTTP method is a recognized standard method.
@@ -72,14 +75,7 @@ public sealed partial class HttpMethod : IValidatable
     /// <returns><see langword="true"/> if the value is non-null and passes <see cref="IsValidFormat"/>; otherwise, <see langword="false"/>.</returns>
     public static bool TryCreate(string? value, [NotNullWhen(true)] out HttpMethod? result)
     {
-        if (value is null)
-        {
-            result = null;
-            return false;
-        }
-
-        HttpMethod candidate = new(value);
-        result = candidate.IsValidFormat() ? candidate : null;
+        result = value is not null && IsValidValue(value) ? new(value) : null;
         return result is not null;
     }
 }

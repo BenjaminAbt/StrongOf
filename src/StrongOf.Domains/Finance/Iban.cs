@@ -46,9 +46,12 @@ public sealed partial class Iban : IValidatable
     /// spaces and letter case. Use <see cref="IsValidChecksum"/> for the mod-97 check digit validation.
     /// </remarks>
     public bool IsValidFormat()
+        => IsValidValue(Value);
+
+    private static bool IsValidValue(string value)
     {
         Span<char> buffer = stackalloc char[MaxLength];
-        return TryNormalize(Value, buffer, out int length) && HasValidStructure(buffer[..length]);
+        return TryNormalize(value, buffer, out int length) && HasValidStructure(buffer[..length]);
     }
 
     /// <summary>
@@ -144,17 +147,8 @@ public sealed partial class Iban : IValidatable
     /// <returns><see langword="true"/> if the value is non-null and passes <see cref="IsValidFormat"/>; otherwise, <see langword="false"/>.</returns>
     public static bool TryCreate(string? value, [NotNullWhen(true)] out Iban? result)
     {
-        if (value is not null)
-        {
-            Iban candidate = new(value);
-            if (candidate.IsValidFormat())
-            {
-                result = candidate;
-                return true;
-            }
-        }
-        result = null;
-        return false;
+        result = value is not null && IsValidValue(value) ? new(value) : null;
+        return result is not null;
     }
 
     /// <summary>

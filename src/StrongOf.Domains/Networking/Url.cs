@@ -50,7 +50,10 @@ public sealed partial class Url : IValidatable
     /// </example>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsValidFormat()
-        => GetUri() is { } uri &&
+        => IsHttpUri(GetUri());
+
+    private static bool IsHttpUri(Uri? uri)
+        => uri is not null &&
            (string.Equals(uri.Scheme, Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase) ||
             string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase));
 
@@ -123,14 +126,9 @@ public sealed partial class Url : IValidatable
     /// <returns><see langword="true"/> if the value is non-null and passes <see cref="IsValidFormat"/>; otherwise, <see langword="false"/>.</returns>
     public static bool TryCreate(string? value, [NotNullWhen(true)] out Url? result)
     {
-        if (value is null)
-        {
-            result = null;
-            return false;
-        }
-
-        Url candidate = new(value);
-        result = candidate.IsValidFormat() ? candidate : null;
+        result = !string.IsNullOrWhiteSpace(value) && Uri.TryCreate(value, UriKind.Absolute, out Uri? uri) && IsHttpUri(uri)
+            ? new(value) { _parsed = uri }
+            : null;
         return result is not null;
     }
 }

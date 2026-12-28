@@ -69,4 +69,10 @@ public class StrongBooleanJsonConverterTests
         _options.Converters.Add(_converter);
         Assert.True(JsonSerializer.Deserialize<TestBooleanOf>("\"true\"", _options)!.Value);
     }
+
+    [Fact]
+    public void DictionaryKeyRoundTrips()
+    {
+        DictionaryKeyTests.RoundTrip(_converter, new TestBooleanOf(true));
+    }
 }

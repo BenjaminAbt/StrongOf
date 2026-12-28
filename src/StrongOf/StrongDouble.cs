@@ -178,7 +178,7 @@ public abstract partial class StrongDouble<TStrong>(double Value)
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool TryParse(ReadOnlySpan<char> content, [NotNullWhen(true)] out TStrong? strong, IFormatProvider? formatProvider = null)
     {
-        if (double.TryParse(content, formatProvider, out double value))
+        if (double.TryParse(content, NumberStyles.Float, formatProvider, out double value))
         {
             strong = From(value);
             return true;
@@ -214,7 +214,7 @@ public abstract partial class StrongDouble<TStrong>(double Value)
     public static TStrong Parse(string s, IFormatProvider? provider)
     {
         ArgumentNullException.ThrowIfNull(s);
-        return From(double.Parse(s, provider));
+        return From(double.Parse(s, NumberStyles.Float, provider));
     }
 
     /// <summary>
@@ -227,7 +227,7 @@ public abstract partial class StrongDouble<TStrong>(double Value)
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool TryParse([NotNullWhen(true)] string? s, IFormatProvider? provider, [MaybeNullWhen(false)] out TStrong result)
     {
-        if (s is not null && double.TryParse(s, provider, out double value))
+        if (s is not null && double.TryParse(s, NumberStyles.Float, provider, out double value))
         {
             result = From(value);
             return true;
@@ -248,7 +248,7 @@ public abstract partial class StrongDouble<TStrong>(double Value)
     /// <exception cref="FormatException">The span is not a valid double.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static TStrong Parse(ReadOnlySpan<char> s, IFormatProvider? provider)
-        => From(double.Parse(s, provider));
+        => From(double.Parse(s, NumberStyles.Float, provider));
 
     /// <summary>
     /// Tries to parse a character span to create a new instance of the strong type.
@@ -260,7 +260,7 @@ public abstract partial class StrongDouble<TStrong>(double Value)
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool TryParse(ReadOnlySpan<char> s, IFormatProvider? provider, [MaybeNullWhen(false)] out TStrong result)
     {
-        if (double.TryParse(s, provider, out double value))
+        if (double.TryParse(s, NumberStyles.Float, provider, out double value))
         {
             result = From(value);
             return true;
@@ -294,7 +294,7 @@ public abstract partial class StrongDouble<TStrong>(double Value)
     /// <returns>A new instance of <typeparamref name="TStrong"/>.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static TStrong Parse(ReadOnlySpan<byte> utf8Text, IFormatProvider? provider)
-        => From(double.Parse(utf8Text, provider));
+        => From(double.Parse(utf8Text, NumberStyles.Float, provider));
 
     /// <summary>
     /// Tries to parse a UTF-8 byte span to create a new instance of the strong type.
@@ -306,7 +306,7 @@ public abstract partial class StrongDouble<TStrong>(double Value)
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool TryParse(ReadOnlySpan<byte> utf8Text, IFormatProvider? provider, [MaybeNullWhen(false)] out TStrong result)
     {
-        if (double.TryParse(utf8Text, provider, out double value))
+        if (double.TryParse(utf8Text, NumberStyles.Float, provider, out double value))
         {
             result = From(value);
             return true;

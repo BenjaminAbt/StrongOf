@@ -172,6 +172,16 @@ public class UrlTests
     }
 
     [Fact]
+    public void FactoryRejectsUnsupportedSchemesAndCachesSuccessfulParse()
+    {
+        Assert.False(Url.TryCreate("ftp://example.com", out Url? rejected));
+        Assert.Null(rejected);
+        Assert.True(Url.TryCreate("https://example.com", out Url? accepted));
+        Assert.Same(accepted.ToUri(), accepted.ToUri());
+        Assert.Equal("example.com", accepted.GetHost());
+    }
+
+    [Fact]
     public void From_CreatesInstance()
     {
         // Arrange

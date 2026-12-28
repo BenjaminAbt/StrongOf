@@ -2,6 +2,7 @@
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
+    <InterceptorsNamespaces>$(InterceptorsNamespaces);Microsoft.AspNetCore.OpenApi.Generated</InterceptorsNamespaces>
   </PropertyGroup>
 
   <ItemGroup>
@@ -10,6 +11,8 @@
     <ProjectReference Include="..\..\src\StrongOf.SourceGenerators\StrongOf.SourceGenerators.csproj"
                       OutputItemType="Analyzer"
                       ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\..\src\StrongOf.Json\StrongOf.Json.csproj" />
+    <ProjectReference Include="..\..\src\StrongOf.Domains\StrongOf.Domains.csproj" />
     <ProjectReference Include="..\..\src\StrongOf.AspNetCore\StrongOf.AspNetCore.csproj" />
   </ItemGroup>
 

@@ -51,7 +51,10 @@ public sealed partial class HeightCm : IValidatable
     /// <returns><see langword="true"/> if the value is between 0 and 300 cm inclusive; otherwise, <see langword="false"/>.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsValidRange()
-        => Value >= MinValue && Value <= MaxValue;
+        => IsValidValue(Value);
+
+    private static bool IsValidValue(decimal value)
+        => value >= MinValue && value <= MaxValue;
 
     /// <summary>
     /// Converts the height to meters.
@@ -80,8 +83,7 @@ public sealed partial class HeightCm : IValidatable
     /// <returns><see langword="true"/> if the value passes <see cref="IsValidFormat"/>; otherwise, <see langword="false"/>.</returns>
     public static bool TryCreate(decimal value, [NotNullWhen(true)] out HeightCm? result)
     {
-        HeightCm candidate = new(value);
-        result = candidate.IsValidFormat() ? candidate : null;
+        result = IsValidValue(value) ? new(value) : null;
         return result is not null;
     }
 }

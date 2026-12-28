@@ -50,6 +50,96 @@ public sealed partial class SemVer : IValidatable
         => SemVerRegex().IsMatch(Value.AsSpan());
 
     /// <summary>
+    /// Compares SemVer precedence, ignoring build metadata. Invalid unchecked inputs sort
+    /// before valid versions and use ordinal ordering among themselves.
+    /// </summary>
+    public int ComparePrecedenceTo(SemVer other)
+    {
+        ArgumentNullException.ThrowIfNull(other);
+        return ComparePrecedence(Value, other.Value);
+    }
+
+    /// <summary>
+    /// Orders by precedence, then by exact spelling so that distinct builds remain distinct
+    /// in both sorted and hash-based collections.
+    /// </summary>
+    protected override int CompareValue(string other)
+    {
+        int order = ComparePrecedence(Value, other);
+        return order != 0 ? order : string.CompareOrdinal(Value, other);
+    }
+
+    private static int ComparePrecedence(string left, string right)
+    {
+        bool leftValid = SemVerRegex().IsMatch(left.AsSpan());
+        bool rightValid = SemVerRegex().IsMatch(right.AsSpan());
+        if (!leftValid || !rightValid)
+        {
+            return leftValid == rightValid ? string.CompareOrdinal(left, right) : leftValid.CompareTo(rightValid);
+        }
+
+        ReadOnlySpan<char> a = left;
+        ReadOnlySpan<char> b = right;
+        a = Take(ref a, '+');
+        b = Take(ref b, '+');
+        ReadOnlySpan<char> coreA = Take(ref a, '-');
+        ReadOnlySpan<char> coreB = Take(ref b, '-');
+        while (!coreA.IsEmpty)
+        {
+            int order = CompareNumeric(Take(ref coreA, '.'), Take(ref coreB, '.'));
+            if (order != 0)
+            {
+                return order;
+            }
+        }
+
+        // A release outranks a prerelease. Within a prerelease a longer matching list wins.
+        if (a.IsEmpty || b.IsEmpty)
+        {
+            return a.IsEmpty.CompareTo(b.IsEmpty);
+        }
+
+        while (!a.IsEmpty && !b.IsEmpty)
+        {
+            ReadOnlySpan<char> idA = Take(ref a, '.');
+            ReadOnlySpan<char> idB = Take(ref b, '.');
+            bool numericA = !idA.ContainsAnyExceptInRange('0', '9');
+            bool numericB = !idB.ContainsAnyExceptInRange('0', '9');
+            if (numericA != numericB)
+            {
+                return numericB.CompareTo(numericA);
+            }
+
+            int order = numericA ? CompareNumeric(idA, idB) : idA.SequenceCompareTo(idB);
+            if (order != 0)
+            {
+                return order;
+            }
+        }
+
+        return b.IsEmpty.CompareTo(a.IsEmpty);
+    }
+
+    // Valid numeric identifiers have no leading zeroes and can exceed any fixed integer size.
+    private static int CompareNumeric(ReadOnlySpan<char> a, ReadOnlySpan<char> b)
+        => a.Length == b.Length ? a.SequenceCompareTo(b) : a.Length.CompareTo(b.Length);
+
+    private static ReadOnlySpan<char> Take(scoped ref ReadOnlySpan<char> remaining, char separator)
+    {
+        int end = remaining.IndexOf(separator);
+        if (end < 0)
+        {
+            ReadOnlySpan<char> last = remaining;
+            remaining = default;
+            return last;
+        }
+
+        ReadOnlySpan<char> part = remaining[..end];
+        remaining = remaining[(end + 1)..];
+        return part;
+    }
+
+    /// <summary>
     /// Tries to read the major component without validating the remaining version string.
     /// </summary>
     /// <param name="major">When this method returns <see langword="true"/>, contains the major version number; otherwise, 0.</param>
