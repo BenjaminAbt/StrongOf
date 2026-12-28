@@ -60,4 +60,10 @@ public class StrongDateTimeJsonConverterTests
         _options.Converters.Add(_converter);
         Assert.Null(JsonSerializer.Deserialize<TestDateTimeOffsetOf>("\"\"", _options));
     }
+
+    [Fact]
+    public void DictionaryKeyRoundTrips()
+    {
+        DictionaryKeyTests.RoundTrip(_converter, new TestDateTimeOffsetOf(new DateTime(2026, 6, 1, 0, 0, 0, DateTimeKind.Utc)));
+    }
 }

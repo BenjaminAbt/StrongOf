@@ -12,6 +12,30 @@ namespace StrongOf.UnitTests;
 /// </summary>
 public sealed class OperatorConsistencyTests
 {
+    [Fact]
+    public void NumericParsingUsesDecimalSeparatorWithoutImplicitGrouping()
+    {
+        CultureInfo invariant = CultureInfo.InvariantCulture;
+        CultureInfo german = CultureInfo.GetCultureInfo("de-DE");
+        Assert.False(Amount.TryParse("1,5", invariant, out _));
+        Assert.False(Amount.TryParse("12,34".AsSpan(), out _, invariant));
+        Assert.False(Amount.TryParse("1,500"u8, invariant, out _));
+        Assert.False(Ratio.TryParse("1,5", invariant, out _));
+        Assert.False(Ratio.TryParse("1,500".AsSpan(), invariant, out _));
+        Assert.False(Ratio.TryParse("1,5"u8, invariant, out _));
+        Assert.Throws<FormatException>(() => Amount.Parse("1,5", invariant));
+        Assert.Throws<FormatException>(() => Ratio.Parse("1,5"u8, invariant));
+        Assert.Equal(1.5m, Amount.Parse("1,5", german).Value);
+        Assert.Equal(1.5, Ratio.Parse("1,5", german).Value);
+        Assert.Equal(1500d, Ratio.Parse("1.5e3", invariant).Value);
+        Assert.True(Amount.TryParse("1,500".AsSpan(), NumberStyles.Number, invariant, out Amount? grouped));
+        Assert.Equal(1500m, grouped.Value);
+        Assert.Throws<NotSupportedException>(() => new StrongDecimalTypeConverter<Amount>().ConvertFromInvariantString("1,5"));
+        Assert.Throws<NotSupportedException>(() => new StrongDoubleTypeConverter<Ratio>().ConvertFromInvariantString("1,5"));
+        Assert.Equal(new Amount(1.5m), new StrongDecimalTypeConverter<Amount>().ConvertFrom(null, german, "1,5"));
+        Assert.Equal(new Ratio(1.5), new StrongDoubleTypeConverter<Ratio>().ConvertFrom(null, german, "1,5"));
+    }
+
     // Null operands: never throw, compare unequal to any value, two nulls are equal.
 
     [Fact]

@@ -35,9 +35,11 @@ internal static class Program
             Email = EmailAddress.From("ada@example.com"),
         };
 
+        value.Counts[value.UserId] = 42;
         string json = JsonSerializer.Serialize(value, SampleJsonContext.Default.Payload);
         Payload result = JsonSerializer.Deserialize(json, SampleJsonContext.Default.Payload)
             ?? throw new InvalidOperationException("JSON returned null.");
+        Ensure(result.Counts[value.UserId] == 42, "Strong dictionary key round trip failed.");
         Ensure(value.Active.Equals(result.Active), "Active JSON round trip failed.");
         Ensure(value.Grade.Equals(result.Grade), "Grade JSON round trip failed.");
         Ensure(value.CreatedAt.Equals(result.CreatedAt), "CreatedAt JSON round trip failed.");

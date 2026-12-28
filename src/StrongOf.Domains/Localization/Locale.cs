@@ -39,7 +39,10 @@ public sealed partial class Locale : IValidatable, IEquatable<Locale>
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsValidFormat()
-        => !string.IsNullOrWhiteSpace(Value) && LocaleRegex().IsMatch(Value);
+        => IsValidValue(Value);
+
+    private static bool IsValidValue(string value)
+        => !string.IsNullOrWhiteSpace(value) && LocaleRegex().IsMatch(value);
 
     /// <summary>
     /// Attempts to convert this locale to a <see cref="System.Globalization.CultureInfo"/> instance.
@@ -115,16 +118,7 @@ public sealed partial class Locale : IValidatable, IEquatable<Locale>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool TryCreate(string? value, [NotNullWhen(true)] out Locale? result)
     {
-        if (value is not null)
-        {
-            Locale candidate = new(value);
-            if (candidate.IsValidFormat())
-            {
-                result = candidate;
-                return true;
-            }
-        }
-        result = null;
-        return false;
+        result = value is not null && IsValidValue(value) ? new(value) : null;
+        return result is not null;
     }
 }

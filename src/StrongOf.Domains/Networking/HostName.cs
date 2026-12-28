@@ -64,9 +64,12 @@ public sealed partial class HostName : IValidatable, IEquatable<HostName>
     /// </example>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsValidFormat()
-        => !string.IsNullOrWhiteSpace(Value) &&
-           Value.Length <= MaxLength &&
-           HostNameRegex().IsMatch(Value);
+        => IsValidValue(Value);
+
+    private static bool IsValidValue(string value)
+        => !string.IsNullOrWhiteSpace(value) &&
+           value.Length <= MaxLength &&
+           HostNameRegex().IsMatch(value);
 
     /// <summary>
     /// Gets the hostname in lowercase format.
@@ -151,16 +154,7 @@ public sealed partial class HostName : IValidatable, IEquatable<HostName>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool TryCreate(string? value, [NotNullWhen(true)] out HostName? result)
     {
-        if (value is not null)
-        {
-            HostName candidate = new(value);
-            if (candidate.IsValidFormat())
-            {
-                result = candidate;
-                return true;
-            }
-        }
-        result = null;
-        return false;
+        result = value is not null && IsValidValue(value) ? new(value) : null;
+        return result is not null;
     }
 }

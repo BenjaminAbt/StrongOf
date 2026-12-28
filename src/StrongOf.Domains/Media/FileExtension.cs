@@ -38,7 +38,10 @@ public sealed partial class FileExtension : IValidatable, IEquatable<FileExtensi
     /// <returns><see langword="true"/> if the value matches <c>^\.[A-Za-z0-9]{1,10}$</c>; otherwise, <see langword="false"/>.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsValidFormat()
-        => !string.IsNullOrWhiteSpace(Value) && FileExtensionRegex().IsMatch(Value);
+        => IsValidValue(Value);
+
+    private static bool IsValidValue(string value)
+        => !string.IsNullOrWhiteSpace(value) && FileExtensionRegex().IsMatch(value);
 
     /// <summary>
     /// Returns the extension without the leading dot.
@@ -105,16 +108,7 @@ public sealed partial class FileExtension : IValidatable, IEquatable<FileExtensi
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool TryCreate(string? value, [NotNullWhen(true)] out FileExtension? result)
     {
-        if (value is not null)
-        {
-            FileExtension candidate = new(value);
-            if (candidate.IsValidFormat())
-            {
-                result = candidate;
-                return true;
-            }
-        }
-        result = null;
-        return false;
+        result = value is not null && IsValidValue(value) ? new(value) : null;
+        return result is not null;
     }
 }

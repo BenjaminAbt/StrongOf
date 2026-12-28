@@ -3,6 +3,7 @@
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.Diagnostics;
 using StrongOf.SourceGeneration;
 using Xunit;
 
@@ -113,6 +114,68 @@ public sealed class StrongOfSourceGeneratorDiagnosticsTests
             }
             """;
         Assert.DoesNotContain(RunGenerator(source), static d => d.Severity == DiagnosticSeverity.Error);
+    }
+
+    [Fact]
+    public async Task ComparisonAnalyzerRejectsOnlyIncompatibleStrongOperands()
+    {
+        const string source = """
+            using StrongOf;
+            using StrongOf.SourceGeneration;
+            using System;
+            [StrongGuid] public partial class EntityId;
+            [StrongGuid] public partial class TenantId;
+            public sealed class HandWritten(int value) : StrongInt32<HandWritten>(value), IStrongOf<int, HandWritten>
+            {
+                public static HandWritten Create(int value) => new(value);
+                public static bool operator ==(HandWritten a, object b) => false;
+                public static bool operator !=(HandWritten a, object b) => true;
+            }
+            public sealed class Other
+            {
+                public static bool operator ==(Other a, object b) => false;
+                public static bool operator !=(Other a, object b) => true;
+            }
+            public class Comparison
+            {
+                public static void Check(EntityId a, TenantId b, HandWritten c, object o, Guid guid, int n)
+                {
+                    _ = a == b;
+                    _ = b != a;
+                    _ = a < b;
+                    _ = a > b;
+                    _ = c <= b;
+                    _ = b >= c;
+                    _ = a == new EntityId(guid);
+                    _ = c == new HandWritten(1);
+                    _ = a == guid;
+                    _ = a == null;
+                    _ = a == o;
+                    _ = a == (object)b;
+                    _ = a == "unrelated";
+                    _ = new Other() == a;
+                    _ = o == a;
+                    _ = n + 1;
+                    _ = n == 1;
+                }
+            }
+            """;
+        CancellationToken token = TestContext.Current.CancellationToken;
+        GeneratorDriver driver = CSharpGeneratorDriver.Create([CreateSourceGenerator()], parseOptions: CreateParseOptions());
+        _ = driver.RunGeneratorsAndUpdateCompilation(CreateCompilation(source), out Compilation output, out _, token);
+        Assert.DoesNotContain(output.GetDiagnostics(token), static d => d.Severity == DiagnosticSeverity.Error);
+        DiagnosticAnalyzer analyzer = new global::StrongOf.SourceGenerators.StrongOfComparisonAnalyzer();
+        ImmutableArray<Diagnostic> diagnostics = await output.WithAnalyzers([analyzer]).GetAnalyzerDiagnosticsAsync(token);
+        Assert.Equal(["a == b", "b != a", "a < b", "a > b", "c <= b", "b >= c"],
+            diagnostics.OrderBy(static d => d.Location.SourceSpan.Start).Select(d => source.Substring(d.Location.SourceSpan.Start, d.Location.SourceSpan.Length)), StringComparer.Ordinal);
+        Assert.All(diagnostics, static d =>
+        {
+            Assert.Equal("STRONG007", d.Id);
+            Assert.Equal(DiagnosticSeverity.Error, d.Severity);
+        });
+
+        CSharpCompilation unrelated = CSharpCompilation.Create("Unrelated");
+        Assert.Empty(await unrelated.WithAnalyzers([analyzer]).GetAnalyzerDiagnosticsAsync(token));
     }
 
     private static ImmutableArray<Diagnostic> RunGenerator(string source)

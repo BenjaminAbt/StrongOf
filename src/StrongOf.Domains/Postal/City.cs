@@ -47,16 +47,7 @@ public sealed partial class City : IValidatable
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool TryCreate(string? value, [NotNullWhen(true)] out City? result)
     {
-        if (value is not null)
-        {
-            City candidate = new(value);
-            if (candidate.IsValidFormat())
-            {
-                result = candidate;
-                return true;
-            }
-        }
-        result = null;
-        return false;
+        result = value is not null && NameCharacters.IsValid(value) ? new(value) : null;
+        return result is not null;
     }
 }

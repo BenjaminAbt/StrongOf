@@ -54,13 +54,16 @@ public sealed partial class FilePath : IValidatable
     /// </returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsValidPath()
+        => IsValidValue(Value);
+
+    private static bool IsValidValue(string value)
     {
-        if (string.IsNullOrWhiteSpace(Value))
+        if (string.IsNullOrWhiteSpace(value))
         {
             return false;
         }
 
-        return !Value.AsSpan().ContainsAny(s_invalidPathChars);
+        return !value.AsSpan().ContainsAny(s_invalidPathChars);
     }
 
     /// <summary>
@@ -90,14 +93,7 @@ public sealed partial class FilePath : IValidatable
     /// <returns><see langword="true"/> if the value is non-null and passes <see cref="IsValidFormat"/>; otherwise, <see langword="false"/>.</returns>
     public static bool TryCreate(string? value, [NotNullWhen(true)] out FilePath? result)
     {
-        if (value is null)
-        {
-            result = null;
-            return false;
-        }
-
-        FilePath candidate = new(value);
-        result = candidate.IsValidFormat() ? candidate : null;
+        result = value is not null && IsValidValue(value) ? new(value) : null;
         return result is not null;
     }
 }

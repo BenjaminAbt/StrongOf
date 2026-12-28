@@ -57,7 +57,10 @@ public sealed partial class EmailAddress : IValidatable
     /// </example>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsValidFormat()
-        => !string.IsNullOrWhiteSpace(Value) && EmailRegex().IsMatch(Value);
+        => IsValidValue(Value);
+
+    private static bool IsValidValue(string value)
+        => !string.IsNullOrWhiteSpace(value) && EmailRegex().IsMatch(value);
 
     /// <summary>
     /// Gets the domain part of the email address.
@@ -107,16 +110,7 @@ public sealed partial class EmailAddress : IValidatable
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool TryCreate(string? value, [NotNullWhen(true)] out EmailAddress? result)
     {
-        if (value is not null)
-        {
-            EmailAddress candidate = new(value);
-            if (candidate.IsValidFormat())
-            {
-                result = candidate;
-                return true;
-            }
-        }
-        result = null;
-        return false;
+        result = value is not null && IsValidValue(value) ? new(value) : null;
+        return result is not null;
     }
 }

@@ -59,6 +59,7 @@ public sealed class Payload
     public OccurredAt OccurredAt { get; set; } = null!;
     public Price Price { get; set; } = null!;
     public Ratio Ratio { get; set; } = null!;
+    public Dictionary<UserId, int> Counts { get; set; } = [];
     public UserId UserId { get; set; } = null!;
     public Count Count { get; set; } = null!;
     public Sequence Sequence { get; set; } = null!;

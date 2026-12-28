@@ -24,7 +24,10 @@ public sealed partial class LanguageCode : IValidatable, IEquatable<LanguageCode
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsValidFormat()
-        => !string.IsNullOrWhiteSpace(Value) && LanguageCodeRegex().IsMatch(Value);
+        => IsValidValue(Value);
+
+    private static bool IsValidValue(string value)
+        => !string.IsNullOrWhiteSpace(value) && LanguageCodeRegex().IsMatch(value);
 
     /// <summary>
     /// Returns the language code in lowercase.
@@ -90,16 +93,7 @@ public sealed partial class LanguageCode : IValidatable, IEquatable<LanguageCode
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool TryCreate(string? value, [NotNullWhen(true)] out LanguageCode? result)
     {
-        if (value is not null)
-        {
-            LanguageCode candidate = new(value);
-            if (candidate.IsValidFormat())
-            {
-                result = candidate;
-                return true;
-            }
-        }
-        result = null;
-        return false;
+        result = value is not null && IsValidValue(value) ? new(value) : null;
+        return result is not null;
     }
 }

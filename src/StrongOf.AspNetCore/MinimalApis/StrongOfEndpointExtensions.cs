@@ -2,6 +2,7 @@
 
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Metadata;
 
 namespace StrongOf.AspNetCore.MinimalApis;
 
@@ -15,8 +16,8 @@ public static class StrongOfEndpointExtensions
     /// before execution and returns a <c>400 Bad Request</c> validation problem keyed by parameter name.
     /// </summary>
     /// <remarks>
-    /// The handler signature is inspected once when the endpoint is built. Endpoints without
-    /// <see cref="IValidatable"/> parameters get no filter and therefore no per-request overhead.
+    /// The handler signature and JSON request contract are inspected at startup.
+    /// Errors in a request body include the JSON property names and collection indexes.
     /// </remarks>
     /// <param name="builder">The route handler builder to configure.</param>
     /// <returns>The <paramref name="builder"/> for chaining.</returns>
@@ -29,6 +30,11 @@ public static class StrongOfEndpointExtensions
     public static RouteHandlerBuilder WithStrongOfValidation(this RouteHandlerBuilder builder)
     {
         ArgumentNullException.ThrowIfNull(builder);
-        return builder.AddEndpointFilterFactory(StrongOfValidationFilter.Create);
+        builder.Add(endpoint => endpoint.FilterFactories.Add((context, next) =>
+        {
+            Type? bodyType = endpoint.Metadata.OfType<IAcceptsMetadata>().LastOrDefault()?.RequestType;
+            return StrongOfValidationFilter.Create(context, next, bodyType);
+        }));
+        return builder;
     }
 }

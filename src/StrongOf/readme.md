@@ -66,6 +66,16 @@ if (UserId.TryParse(rawId.ToString(), out UserId? parsed))
 public sealed partial class UserId;
 ```
 
+## Comparisons and number parsing
+
+The bundled analyzer reports `STRONG007` when a comparison between different strong types
+would silently use an `object` overload. Compare matching strong types or explicitly select
+the primitive values when that comparison is intentional.
+
+Default `StrongDecimal` and `StrongDouble` parsing honors the provider's decimal separator and
+rejects digit grouping. For example, `1,5` parses as 1.5 with `de-DE` and fails with the invariant
+culture. Use the `StrongDecimal.TryParse` overload with explicit `NumberStyles` when grouping is required.
+
 ## Generic TypeConverters
 
 Use `[TypeConverter]` to associate a converter with a strong type.

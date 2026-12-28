@@ -32,7 +32,10 @@ public sealed partial class Street : IValidatable
     /// <returns><c>true</c> if the street address format is valid; otherwise, <c>false</c>.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsValidFormat()
-        => !string.IsNullOrWhiteSpace(Value);
+        => IsValidValue(Value);
+
+    private static bool IsValidValue(string value)
+        => !string.IsNullOrWhiteSpace(value);
 
     /// <summary>
     /// Gets a normalized version of the street address (trimmed).
@@ -53,16 +56,7 @@ public sealed partial class Street : IValidatable
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool TryCreate(string? value, [NotNullWhen(true)] out Street? result)
     {
-        if (value is not null)
-        {
-            Street candidate = new(value);
-            if (candidate.IsValidFormat())
-            {
-                result = candidate;
-                return true;
-            }
-        }
-        result = null;
-        return false;
+        result = value is not null && IsValidValue(value) ? new(value) : null;
+        return result is not null;
     }
 }

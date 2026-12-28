@@ -43,4 +43,12 @@ public class StrongStringJsonConverter<TStrong> : JsonConverter<TStrong>
     /// <param name="options">Options to control the serializer behavior during writing.</param>
     public override void Write(Utf8JsonWriter writer, TStrong strong, JsonSerializerOptions options)
         => writer.WriteStringValue(strong.Value);
+
+    /// <inheritdoc />
+    public override TStrong ReadAsPropertyName(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+        => TStrong.Create(reader.GetString()!);
+
+    /// <inheritdoc />
+    public override void WriteAsPropertyName(Utf8JsonWriter writer, TStrong value, JsonSerializerOptions options)
+        => writer.WritePropertyName(value.Value);
 }

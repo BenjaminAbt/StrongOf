@@ -52,7 +52,10 @@ public sealed partial class MiddleName : IValidatable
     /// <inheritdoc cref="IsValidFormat"/>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsValidLength()
-        => !string.IsNullOrWhiteSpace(Value) && Value.Length >= MinLength && Value.Length <= MaxLength;
+        => IsValidValue(Value);
+
+    private static bool IsValidValue(string value)
+        => !string.IsNullOrWhiteSpace(value) && value.Length >= MinLength && value.Length <= MaxLength;
 
     /// <summary>
     /// Returns the trimmed middle name.
@@ -73,14 +76,7 @@ public sealed partial class MiddleName : IValidatable
     /// <returns><see langword="true"/> if the value is non-null and passes <see cref="IsValidFormat"/>; otherwise, <see langword="false"/>.</returns>
     public static bool TryCreate(string? value, [NotNullWhen(true)] out MiddleName? result)
     {
-        if (value is null)
-        {
-            result = null;
-            return false;
-        }
-
-        MiddleName candidate = new(value);
-        result = candidate.IsValidFormat() ? candidate : null;
+        result = value is not null && IsValidValue(value) ? new(value) : null;
         return result is not null;
     }
 }

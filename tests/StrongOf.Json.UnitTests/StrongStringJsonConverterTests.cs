@@ -76,4 +76,11 @@ public class StrongStringJsonConverterTests
         Assert.Equal(json, JsonSerializer.Serialize(value, _options));
         Assert.Null(JsonSerializer.Deserialize<TestStringOf>("\"\"", _options));
     }
+
+    [Fact]
+    public void DictionaryKeyRoundTrips()
+    {
+        DictionaryKeyTests.RoundTrip(_converter, new TestStringOf("Escaped \"\\ \u00e4"));
+        DictionaryKeyTests.RoundTrip(_converter, new TestStringOf(string.Empty));
+    }
 }

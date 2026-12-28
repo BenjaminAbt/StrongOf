@@ -38,7 +38,10 @@ public sealed partial class ColorHex : IValidatable
     /// <returns><see langword="true"/> if the value matches <c>#RRGGBB</c> or <c>#RRGGBBAA</c> (with or without <c>#</c>); otherwise, <see langword="false"/>.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsValidFormat()
-        => !string.IsNullOrWhiteSpace(Value) && ColorHexRegex().IsMatch(Value);
+        => IsValidValue(Value);
+
+    private static bool IsValidValue(string value)
+        => !string.IsNullOrWhiteSpace(value) && ColorHexRegex().IsMatch(value);
 
     /// <summary>
     /// Normalizes the color to uppercase and ensures a leading <c>#</c>.
@@ -62,16 +65,7 @@ public sealed partial class ColorHex : IValidatable
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool TryCreate(string? value, [NotNullWhen(true)] out ColorHex? result)
     {
-        if (value is not null)
-        {
-            ColorHex candidate = new(value);
-            if (candidate.IsValidFormat())
-            {
-                result = candidate;
-                return true;
-            }
-        }
-        result = null;
-        return false;
+        result = value is not null && IsValidValue(value) ? new(value) : null;
+        return result is not null;
     }
 }

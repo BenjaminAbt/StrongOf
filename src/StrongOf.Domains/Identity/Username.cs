@@ -60,10 +60,13 @@ public sealed partial class Username : IValidatable
     /// </example>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsValidFormat()
-        => !string.IsNullOrWhiteSpace(Value) &&
-           Value.Length >= MinLength &&
-           Value.Length <= MaxLength &&
-           UsernameRegex().IsMatch(Value);
+        => IsValidValue(Value);
+
+    private static bool IsValidValue(string value)
+        => !string.IsNullOrWhiteSpace(value) &&
+           value.Length >= MinLength &&
+           value.Length <= MaxLength &&
+           UsernameRegex().IsMatch(value);
 
     /// <summary>
     /// Gets the username in lowercase format.
@@ -84,16 +87,7 @@ public sealed partial class Username : IValidatable
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool TryCreate(string? value, [NotNullWhen(true)] out Username? result)
     {
-        if (value is not null)
-        {
-            Username candidate = new(value);
-            if (candidate.IsValidFormat())
-            {
-                result = candidate;
-                return true;
-            }
-        }
-        result = null;
-        return false;
+        result = value is not null && IsValidValue(value) ? new(value) : null;
+        return result is not null;
     }
 }

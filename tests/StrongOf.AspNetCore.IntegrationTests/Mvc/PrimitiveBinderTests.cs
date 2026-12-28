@@ -85,6 +85,7 @@ public class PrimitiveBinderTests
     public void DecimalBinderParsesInput()
     {
         StrongDecimalBinder<BoundDecimal> binder = new();
+        Assert.False(binder.TryHandle("1,5", out _));
         Assert.True(binder.TryHandle("2.5", out ModelBindingResult result));
         Assert.Equal(2.5m, Assert.IsType<BoundDecimal>(result.Model).Value);
         Assert.False(binder.TryHandle("invalid", out result));
@@ -95,6 +96,7 @@ public class PrimitiveBinderTests
     public void DoubleBinderParsesInput()
     {
         StrongDoubleBinder<BoundDouble> binder = new();
+        Assert.False(binder.TryHandle("1,5", out _));
         Assert.True(binder.TryHandle("2", out ModelBindingResult result));
         Assert.Equal(2d, Assert.IsType<BoundDouble>(result.Model).Value);
         Assert.False(binder.TryHandle("invalid", out result));

@@ -89,8 +89,10 @@ public sealed class StrongOfSchemaTransformer : IOpenApiSchemaTransformer
             {
                 // Replace the default object schema with the primitive wire representation,
                 // otherwise OpenAPI would describe StrongOf types as nested JSON objects.
-                schema.Type = entry.Value.Type;
-                schema.Format = entry.Value.Format;
+                bool quoted = (context.JsonPropertyInfo?.CustomConverter ?? context.JsonTypeInfo.Converter)
+                    is IStrongOfQuotedNumberConverter;
+                schema.Type = quoted ? s_typeMap[typeof(IStrongString)].Type : entry.Value.Type;
+                schema.Format = quoted ? null : entry.Value.Format;
                 schema.Description ??= entry.Value.Description;
                 schema.Properties?.Clear();
                 if (entry.Key == typeof(IStrongChar))

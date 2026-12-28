@@ -46,13 +46,16 @@ public sealed partial class CurrencyCode : IValidatable, IEquatable<CurrencyCode
     /// </example>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsValidFormat()
+        => IsValidValue(Value);
+
+    private static bool IsValidValue(string value)
     {
-        if (string.IsNullOrWhiteSpace(Value) || Value.Length != RequiredLength)
+        if (string.IsNullOrWhiteSpace(value) || value.Length != RequiredLength)
         {
             return false;
         }
 
-        return char.IsAsciiLetter(Value[0]) && char.IsAsciiLetter(Value[1]) && char.IsAsciiLetter(Value[2]);
+        return char.IsAsciiLetter(value[0]) && char.IsAsciiLetter(value[1]) && char.IsAsciiLetter(value[2]);
     }
 
     /// <summary>
@@ -120,16 +123,7 @@ public sealed partial class CurrencyCode : IValidatable, IEquatable<CurrencyCode
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool TryCreate(string? value, [NotNullWhen(true)] out CurrencyCode? result)
     {
-        if (value is not null)
-        {
-            CurrencyCode candidate = new(value);
-            if (candidate.IsValidFormat())
-            {
-                result = candidate;
-                return true;
-            }
-        }
-        result = null;
-        return false;
+        result = value is not null && IsValidValue(value) ? new(value) : null;
+        return result is not null;
     }
 }

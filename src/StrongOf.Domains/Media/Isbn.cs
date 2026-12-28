@@ -47,7 +47,10 @@ public sealed partial class Isbn : IValidatable
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool IsValidFormat()
-        => !string.IsNullOrWhiteSpace(Value) && (Isbn10Regex().IsMatch(Value) || Isbn13Regex().IsMatch(Value));
+        => IsValidValue(Value);
+
+    private static bool IsValidValue(string value)
+        => !string.IsNullOrWhiteSpace(value) && (Isbn10Regex().IsMatch(value) || Isbn13Regex().IsMatch(value));
 
     /// <summary>
     /// Determines whether this is an ISBN-13 number.
@@ -99,16 +102,7 @@ public sealed partial class Isbn : IValidatable
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool TryCreate(string? value, [NotNullWhen(true)] out Isbn? result)
     {
-        if (value is not null)
-        {
-            Isbn candidate = new(value);
-            if (candidate.IsValidFormat())
-            {
-                result = candidate;
-                return true;
-            }
-        }
-        result = null;
-        return false;
+        result = value is not null && IsValidValue(value) ? new(value) : null;
+        return result is not null;
     }
 }

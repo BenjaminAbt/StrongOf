@@ -70,14 +70,9 @@ public sealed partial class TimeZoneId : IValidatable
     /// <returns><see langword="true"/> if the value is non-null and passes <see cref="IsValidFormat"/>; otherwise, <see langword="false"/>.</returns>
     public static bool TryCreate(string? value, [NotNullWhen(true)] out TimeZoneId? result)
     {
-        if (value is null)
-        {
-            result = null;
-            return false;
-        }
-
-        TimeZoneId candidate = new(value);
-        result = candidate.IsValidFormat() ? candidate : null;
+        result = !string.IsNullOrWhiteSpace(value) && TimeZoneInfo.TryFindSystemTimeZoneById(value, out _)
+            ? new(value)
+            : null;
         return result is not null;
     }
 }

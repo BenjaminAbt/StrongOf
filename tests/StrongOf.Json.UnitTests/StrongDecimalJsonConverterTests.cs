@@ -70,4 +70,20 @@ public class StrongDecimalJsonConverterTests
         _options.Converters.Add(_converter);
         Assert.Null(JsonSerializer.Deserialize<TestDecimalOf>("\"\"", _options));
     }
+
+    [Fact]
+    public void DictionaryKeyRoundTrips()
+    {
+        DictionaryKeyTests.RoundTrip(_converter, new TestDecimalOf(decimal.MaxValue));
+    }
+
+    [Theory]
+    [InlineData("\"1,5\"")]
+    [InlineData("\"1\\u002C5\"")]
+    [InlineData("\"1,234.56\"")]
+    public void RejectsAmbiguousNumbers(string input)
+    {
+        _options.Converters.Add(_converter);
+        Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<TestDecimalOf>(input, _options));
+    }
 }

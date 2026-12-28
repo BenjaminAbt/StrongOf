@@ -74,16 +74,7 @@ public sealed partial class LastName : IValidatable
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool TryCreate(string? value, [NotNullWhen(true)] out LastName? result)
     {
-        if (value is not null)
-        {
-            LastName candidate = new(value);
-            if (candidate.IsValidFormat())
-            {
-                result = candidate;
-                return true;
-            }
-        }
-        result = null;
-        return false;
+        result = value is not null && NameCharacters.IsValid(value) ? new(value) : null;
+        return result is not null;
     }
 }

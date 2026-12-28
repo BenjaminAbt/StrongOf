@@ -100,6 +100,11 @@ bool valid = Iban.TryCreate(input, out Iban? iban) && iban.IsValidChecksum();
 Console.WriteLine(valid); // True
 ```
 
+`SemVer` sorts numeric components by magnitude and prereleases before releases.
+Use `ComparePrecedenceTo` to ignore build metadata. Default ordering breaks ties by exact spelling
+so distinct builds remain separate keys in sorted collections. Unchecked invalid versions sort
+before valid ones in ordinal order.
+
 ## Installation
 
 ```bash

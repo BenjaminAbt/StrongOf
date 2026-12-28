@@ -31,7 +31,7 @@ public class StrongDoubleTypeConverter<TStrong> : TypeConverter
             float f => StrongOf<double, TStrong>.From(f),
             int i => StrongOf<double, TStrong>.From(i),
             long l => StrongOf<double, TStrong>.From(l),
-            string s when double.TryParse(s, NumberStyles.Float | NumberStyles.AllowThousands, culture ?? CultureInfo.InvariantCulture, out double parsed)
+            string s when double.TryParse(s, NumberStyles.Float, culture ?? CultureInfo.InvariantCulture, out double parsed)
                 => StrongOf<double, TStrong>.From(parsed),
             _ => base.ConvertFrom(context, culture, value)
         };

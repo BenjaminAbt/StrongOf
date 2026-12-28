@@ -1,7 +1,7 @@
 # NativeAOT example and smoke test
 
 This executable uses `StrongOf`, `StrongOf.Domains`, and `StrongOf.Json`. It checks all eleven generated
-primitive wrappers and JSON converters, static factories, parsing, collections, direct TypeConverter use,
+primitive wrappers and JSON converters, strong dictionary keys, static factories, parsing, collections, direct TypeConverter use,
 domain validation, and preservation of DateTimeOffset offsets. JSON reflection is disabled.
 
 The three library assemblies are also listed as `TrimmerRootAssembly` items so publishing analyzes unused

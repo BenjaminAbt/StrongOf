@@ -24,14 +24,30 @@ internal static class JsonValue
     public static TStrong? ReadQuotedNumber<TStrong>(ref Utf8JsonReader reader)
         where TStrong : class, IUtf8SpanParsable<TStrong>, ISpanParsable<TStrong>
     {
-        if (reader.TokenType == JsonTokenType.String && !reader.HasValueSequence && !reader.ValueIsEscaped)
+        if (reader.TokenType is JsonTokenType.String or JsonTokenType.PropertyName
+            && !reader.HasValueSequence && !reader.ValueIsEscaped)
         {
-            return TStrong.TryParse(reader.ValueSpan, CultureInfo.InvariantCulture, out TStrong? parsed) ? parsed : null;
+            if (TStrong.TryParse(reader.ValueSpan, CultureInfo.InvariantCulture, out TStrong? parsed))
+            {
+                return parsed;
+            }
+
+            return InvalidNumber<TStrong>(reader.ValueSpan.Contains((byte)','));
         }
 
         ReadOnlySpan<char> text = ReadString(in reader, stackalloc char[64]);
-        return TStrong.TryParse(text, CultureInfo.InvariantCulture, out TStrong? value) ? value : null;
+        return TStrong.TryParse(text, CultureInfo.InvariantCulture, out TStrong? value)
+            ? value
+            : InvalidNumber<TStrong>(text.Contains(','));
     }
+
+    // Reject ambiguous localized input even for optional properties. Keep the existing
+    // null result for empty strings and other unparseable legacy values.
+    private static TStrong? InvalidNumber<TStrong>(bool containsComma) where TStrong : class
+        => containsComma ? throw new JsonException("Use a decimal point and omit grouping separators.") : null;
+
+    public static TStrong RequireKey<TStrong>(TStrong? key) where TStrong : class
+        => key ?? throw new JsonException($"Invalid dictionary key for {typeof(TStrong).Name}.");
 
     // Invariant Int32, Int64 and Decimal need at most 31 bytes. Round-trip dates need at most 33.
     public static void WriteInvariantString<T>(Utf8JsonWriter writer, T value, ReadOnlySpan<char> format = default)

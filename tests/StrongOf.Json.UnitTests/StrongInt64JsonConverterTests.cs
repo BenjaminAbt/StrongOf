@@ -70,4 +70,10 @@ public class StrongInt64JsonConverterTests
         _options.Converters.Add(_converter);
         Assert.Null(JsonSerializer.Deserialize<TestInt64Of>("\"\"", _options));
     }
+
+    [Fact]
+    public void DictionaryKeyRoundTrips()
+    {
+        DictionaryKeyTests.RoundTrip(_converter, new TestInt64Of(long.MaxValue));
+    }
 }

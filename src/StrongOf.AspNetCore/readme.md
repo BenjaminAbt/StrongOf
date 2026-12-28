@@ -127,9 +127,15 @@ app.MapGet("/users", (EmailAddress email) => Results.Text(email.Value))
    .WithStrongOfValidation();
 ```
 
-`WithStrongOfValidation()` inspects the handler signature at startup. It skips handlers without
-`IValidatable` parameters. If validation fails, the handler does not run. The HTTP 400 response
-includes all format errors keyed by parameter name, such as `errors.email`.
+`WithStrongOfValidation()` inspects the handler signature and JSON body contract at startup.
+It checks `IValidatable` parameters and nested values in request DTOs, arrays, lists and dictionaries.
+An invalid value stops the handler and returns HTTP 400. Error keys include the parameter name,
+JSON property names and zero-based indexes, for example `email`, `body.port` and `body.contacts[2]`.
+Null values are skipped. Configure required fields separately. Streaming request bodies
+(`IAsyncEnumerable<T>`) need validation as the handler consumes each item.
+
+Decimal and double route and query values use a decimal point without grouping separators.
+For example, `?rate=1.5` binds to 1.5 and `?rate=1,5` fails binding.
 
 ## OpenAPI Schema Transformer (`StrongOf.AspNetCore.OpenApi`)
 
@@ -164,8 +170,9 @@ builder.Services.AddOpenApi(options =>
 | `StrongTimeSpan<T>` | `string` | `date-span` |
 
 `StrongChar` sets both length limits to 1. `StrongTimeSpan` uses the constant `c` format, for example `"1.02:03:04"`.
-The transformer describes `int`, `long` and `decimal` as numeric types. If your API uses `StrongOf.Json`,
-its converters write these values as quoted strings. Adjust the schemas if clients require an exact match.
+The table shows the default mappings. With the `StrongOf.Json` converters for `int`, `long` and
+`decimal`, the transformer reports `string` without a numeric format to match the serialized response.
+Custom converters can implement `IStrongOfQuotedNumberConverter` to declare the same wire format.
 
 Mapping is resolved via the `IStrong*` marker interfaces, so custom strong types are covered automatically without additional registration.
 

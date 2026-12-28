@@ -85,4 +85,12 @@ public class StrongCharJsonConverterTests
         _options.Converters.Add(_converter);
         Assert.Null(JsonSerializer.Deserialize<TestCharOf>("\"\"", _options));
     }
+
+    [Fact]
+    public void DictionaryKeyRoundTrips()
+    {
+        DictionaryKeyTests.RoundTrip(_converter, new TestCharOf('\u00e9'));
+        _options.Converters.Add(_converter);
+        Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<Dictionary<TestCharOf, int>>("{\"invalid-key\":1}", _options));
+    }
 }

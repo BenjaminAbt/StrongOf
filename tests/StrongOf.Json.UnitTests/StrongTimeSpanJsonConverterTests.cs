@@ -100,4 +100,10 @@ public class StrongTimeSpanJsonConverterTests
         _options.Converters.Add(_converter);
         Assert.Null(JsonSerializer.Deserialize<TestTimeSpanOf>("\"\"", _options));
     }
+
+    [Fact]
+    public void DictionaryKeyRoundTrips()
+    {
+        DictionaryKeyTests.RoundTrip(_converter, new TestTimeSpanOf(TimeSpan.MinValue));
+    }
 }
