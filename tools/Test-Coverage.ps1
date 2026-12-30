@@ -1,4 +1,8 @@
-param([string]$Configuration = "Release", [switch]$NoBuild)
+param(
+    [string]$Configuration = "Release",
+    [switch]$NoBuild,
+    [ValidateRange(1, 64)][int]$MaxParallelTestModules = 1
+)
 
 $ErrorActionPreference = "Stop"
 $root = Split-Path $PSScriptRoot
@@ -9,7 +13,7 @@ $solution = Join-Path $root "BenjaminAbt.StrongOf.slnx"
 # branch hits across modules and framework versions before applying the repository target.
 $buildOptions = @()
 if ($NoBuild) { $buildOptions += '--no-build' }
-dotnet test @buildOptions --solution $solution -c $Configuration --max-parallel-test-modules 1 --results-directory $results --coverlet --coverlet-include '[StrongOf*]*' --coverlet-exclude '[*Tests]*' --coverlet-exclude-by-file '**/*.g.cs' --coverlet-output-format cobertura --report-xunit-trx
+dotnet test @buildOptions --solution $solution -c $Configuration --max-parallel-test-modules $MaxParallelTestModules --results-directory $results --coverlet --coverlet-include '[StrongOf*]*' --coverlet-exclude '[*Tests]*' --coverlet-exclude-by-file '**/*.g.cs' --coverlet-output-format cobertura --report-xunit-trx
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 $invariant = [cultureinfo]::InvariantCulture

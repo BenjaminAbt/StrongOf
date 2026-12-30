@@ -36,18 +36,24 @@ jobs:
             rid: win-x64
         os: [ubuntu-latest, windows-latest]
     steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: actions/setup-dotnet@v6.0.0
-        with:
-          dotnet-version: |
-            9.0.x
-            10.0.x
-          global-json-file: global.json
-      - name: Install native toolchain
+      - name: Ensure native toolchain is installed
         if: runner.os == 'Linux'
+        background: true
         run: |
-          sudo apt-get update
-          sudo apt-get install -y clang zlib1g-dev
+          if ! command -v clang || ! dpkg-query -W -f='${db:Status-Status}' zlib1g-dev | grep -qx installed; then
+            sudo apt-get update
+            sudo apt-get install -y clang zlib1g-dev
+          fi
+
+      - uses: actions/checkout@v7.0.1
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v6.0.0
+        with:
+          global-json-file: global.json
+
+      - wait-all:
+
       - name: Publish native sample (warnings are errors)
         run: dotnet publish samples/StrongOf.NativeAot/StrongOf.NativeAot.csproj -c Release -f ${{ matrix.framework }} -r ${{ matrix.rid }} -o artifacts/native-aot
       - name: Run native sample (Linux)
@@ -77,27 +83,37 @@ jobs:
             10.0.x
           global-json-file: global.json
 
-      - name: Calculate Version with NBGV
-        uses: dotnet/nbgv@v0.5.2
-        id: nbgv
-        with:
-          setAllVars: true
+      - parallel:
+          - name: Calculate Version with NBGV
+            uses: dotnet/nbgv@v0.5.2
+            id: nbgv
+            with:
+              setAllVars: true
 
-      - name: Version Info
-        run: |
-          echo "Calculated version: ${{ steps.nbgv.outputs.SemVer2 }}"
+          - name: Restore dependencies
+            run: dotnet restore -p:Configuration=${{ inputs.configuration }}
 
       - name: Build
-        run: dotnet build --configuration ${{ inputs.configuration }} --verbosity minimal /p:Version=${{ steps.nbgv.outputs.SemVer2 }}
+        run: dotnet build --no-restore --configuration ${{ inputs.configuration }} --verbosity minimal /p:Version=${{ steps.nbgv.outputs.SemVer2 }}
 
-      - name: Verify formatting
-        run: |
-          dotnet build src/StrongOf.SourceGenerators/StrongOf.SourceGenerators.csproj --configuration Debug --verbosity minimal
-          dotnet format --verify-no-changes --verbosity minimal
+      # Coverlet instruments test-local copies. Pack reads the original library binaries.
+      - parallel:
+          - name: Test and verify 100% line and branch coverage
+            shell: pwsh
+            run: ./tools/Test-Coverage.ps1 -Configuration '${{ inputs.configuration }}' -NoBuild -MaxParallelTestModules 3
 
-      - name: Test and verify 100% line and branch coverage
-        shell: pwsh
-        run: ./tools/Test-Coverage.ps1 -Configuration '${{ inputs.configuration }}' -NoBuild
+          - name: Verify formatting
+            env:
+              CONFIGURATION: ${{ inputs.configuration }}
+            run: |
+              # dotnet format loads the Debug generator. Never rebuild a binary being packed.
+              if [[ "$CONFIGURATION" != Debug ]]; then
+                dotnet build src/StrongOf.SourceGenerators/StrongOf.SourceGenerators.csproj --configuration Debug --no-restore --verbosity minimal
+              fi
+              dotnet format --no-restore --verify-no-changes --verbosity minimal
+
+          - name: Pack NuGet packages
+            run: dotnet pack --configuration ${{ inputs.configuration }} --no-build --include-symbols -p:SymbolPackageFormat=snupkg --output ./artifacts /p:PackageVersion=${{ steps.nbgv.outputs.SemVer2 }}
 
       - name: Upload test results
         if: always() && inputs.upload-test-results
@@ -107,9 +123,6 @@ jobs:
           path: |
             TestResults/coverage-*/*.trx
             TestResults/coverage-*/coverage.cobertura.*.xml
-
-      - name: Pack NuGet packages
-        run: dotnet pack --configuration ${{ inputs.configuration }} --no-build --include-symbols -p:SymbolPackageFormat=snupkg --output ./artifacts /p:PackageVersion=${{ steps.nbgv.outputs.SemVer2 }}
 
       - name: Upload NuGet packages
         if: inputs.upload-packages
